@@ -20,6 +20,22 @@ if(u.pathname=='/register'||u.pathname=='/login'){
   const salt=crypto.randomUUID();user={salt,hash:await sha(salt+b.hash),at:Date.now()};await env.DB.put('u:'+login,JSON.stringify(user))}
  else if(!user||user.hash!=await sha(user.salt+b.hash)){await env.DB.put('r:'+login,String(tries+1),{expirationTtl:600});return out({error:'Неверный логин или пароль'},401)}
  const token=crypto.randomUUID();await env.DB.put('t:'+token,login,{expirationTtl:7776000});return out({token,login})}
+if(u.pathname=='/search'){
+ const login=await env.DB.get('t:'+b.token);if(!login)return out({error:'Войди заново'},401);
+ const query=typeof b.query==='string'?b.query.trim():'';
+ if(!query||query.length>300)return out({error:'Поисковый запрос должен содержать от 1 до 300 символов'},400);
+ if(!env.BRAVE_SEARCH_KEY)return out({error:'Поиск по всему интернету не настроен'},503);
+ const day='search:'+login+':'+new Date().toISOString().slice(0,10),n=+await env.DB.get(day)||0;
+ if(n>=30)return out({error:'Лимит поисковых запросов на сегодня исчерпан'},429);
+ await env.DB.put(day,String(n+1),{expirationTtl:172800});
+ const search=new URL('https://api.search.brave.com/res/v1/web/search');search.searchParams.set('q',query);search.searchParams.set('count','5');search.searchParams.set('search_lang','ru');search.searchParams.set('safesearch','moderate');
+ try{const r=await fetch(search.toString(),{headers:{'Accept':'application/json','X-Subscription-Token':env.BRAVE_SEARCH_KEY},signal:AbortSignal.timeout(8000)});
+ if(!r.ok)return out({error:'Поисковый сервис временно недоступен'},502);
+ const j=await r.json(),clean=s=>String(s||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,500);
+ const results=(j.web?.results||[]).slice(0,5).flatMap(item=>{try{const link=new URL(item.url);if(link.protocol!=='https:'||link.username||link.password)return [];return [{title:clean(item.title).slice(0,150),url:link.href,snippet:clean(item.description)}]}catch{return []}});
+ return out({provider:'Brave Search',results});
+ }catch(e){return out({error:'Поисковый сервис не ответил'},502)}
+}
 if(u.pathname=='/chat'){const login=await env.DB.get('t:'+b.token);if(!login)return out({error:'Войди заново'},401);
  const model=String(b.model||'');
  if(!(model.endsWith(':free')||model=='openrouter/free'))return out({error:'Только бесплатные модели'},400);

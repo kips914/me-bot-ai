@@ -11,6 +11,7 @@ public class Main extends Activity{
  class J{
   @JavascriptInterface public boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
   @JavascriptInterface public void bar(final String c){runOnUiThread(new Runnable(){public void run(){int x=android.graphics.Color.parseColor(c);getWindow().setStatusBarColor(x);getWindow().setNavigationBarColor(x);getWindow().getDecorView().setSystemUiVisibility(c.equals("#ffffff")?8192|16:0);}});}
+  @JavascriptInterface public void openLink(String url){try{Uri uri=Uri.parse(url);if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null)return;Intent i=new Intent(Intent.ACTION_VIEW,uri);startActivity(i);}catch(Exception ignored){}}
   @JavascriptInterface public void copy(String t){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("m",t));}
   @JavascriptInterface public void say(String t){if(t.length()==0)tts.stop();else{tts.setPitch(0.9f);tts.setSpeechRate(1.2f);tts.speak(t.replaceAll("[\\p{So}\\p{Cs}*]",""),0,null,"m");}}
   @JavascriptInterface public void voice(){runOnUiThread(new Runnable(){public void run(){try{Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU");i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,"free_form");startActivityForResult(i,2);}catch(Exception e){w.evaluateJavascript("toast('Голосовой ввод недоступен')",null);}}});}

@@ -1,0 +1,12 @@
+import {test, after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const code=await readFile(new URL('../backend/worker.js',import.meta.url),'utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const originalFetch=globalThis.fetch;after(()=>globalThis.fetch=originalFetch);
+function env(key='key'){const store=new Map([['t:valid','alice']]);return {DB:{get:async k=>store.get(k)||null,put:async(k,v)=>store.set(k,v)},BRAVE_SEARCH_KEY:key};}
+const call=(body,e)=>worker.fetch(new Request('https://worker.example/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),e);
+test('search requires authentication, a valid query, and configured provider',async()=>{const e=env();assert.equal((await call({token:'wrong',query:'test'},e)).status,401);assert.equal((await call({token:'valid',query:' '},e)).status,400);assert.equal((await call({token:'valid',query:'x'.repeat(301)},e)).status,400);assert.equal((await call({token:'valid',query:'test'},env(''))).status,503)});
+test('search only returns safe HTTPS sources and strips markup',async()=>{const e=env();globalThis.fetch=async(url,options)=>{assert.equal(new URL(url).searchParams.get('q'),'история');assert.equal(options.headers['X-Subscription-Token'],'key');return new Response(JSON.stringify({web:{results:[{title:'<b>История</b>',url:'https://example.org/a',description:'Пример <b>текста</b>'},{title:'unsafe',url:'javascript:alert(1)'},{title:'unsafe',url:'https://user:pw@example.com/'}]}}),{status:200})};const r=await call({token:'valid',query:'история'},e),j=await r.json();assert.equal(r.status,200);assert.equal(j.provider,'Brave Search');assert.equal(j.results.length,1);assert.equal(j.results[0].title.trim(),'История');assert(!j.results[0].snippet.includes('<'))});
+test('provider failures are reported without exposing secrets',async()=>{globalThis.fetch=async()=>new Response('',{status:429});const r=await call({token:'valid',query:'test'},env());assert.equal(r.status,502);assert(!(await r.text()).includes('key'))});
+test('limits repeated provider calls',async()=>{let count=0;globalThis.fetch=async()=>{count++;return new Response('{"web":{"results":[]}}',{status:200})};const e=env();for(let i=0;i<30;i++)assert.equal((await call({token:'valid',query:'test'},e)).status,200);assert.equal((await call({token:'valid',query:'test'},e)).status,429);assert.equal(count,30)});

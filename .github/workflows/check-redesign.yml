@@ -24,6 +24,21 @@ jobs:
         run: |
           node --check Melbot_1.6_project/app/src/main/assets/app.js
           node --check Melbot_1.6_project/app/src/main/assets/extra.js
+          node --test Melbot_1.6_project/tests/search.test.mjs
+      - name: Check Wikipedia availability
+        run: |
+          python3 - <<'PYCODE'
+          import json, urllib.parse, urllib.request
+          params={'action':'query','format':'json','origin':'*','generator':'search','gsrsearch':'история Африки','gsrnamespace':'0','gsrlimit':'5','prop':'extracts','exintro':'1','explaintext':'1','exchars':'800'}
+          url='https://ru.wikipedia.org/w/api.php?'+urllib.parse.urlencode(params)
+          try:
+              req=urllib.request.Request(url,headers={'User-Agent':'Melbot/1.6.2 (Android app)'})
+              with urllib.request.urlopen(req,timeout=15) as r: data=json.load(r)
+              if not data.get('query',{}).get('pages'): raise ValueError('No search results')
+              print('::notice::Wikipedia search returned results')
+          except Exception as e:
+              print('::warning::Live Wikipedia search could not be verified: '+str(e))
+          PYCODE
       - name: Build debug APK
         working-directory: Melbot_1.6_project
         run: |
@@ -42,5 +57,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6.1_debug.apk
-          gh release upload 1.6 Melbot_1.6.1_debug.apk --repo "$GITHUB_REPOSITORY"
+          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6.2_debug.apk
+          zip -qr Melbot_1.6.2_project.zip Melbot_1.6_project -x '*/build/*' '*/.gradle/*' '*/local.properties'
+          gh release upload 1.6 Melbot_1.6.2_debug.apk Melbot_1.6.2_project.zip --repo "$GITHUB_REPOSITORY"
