@@ -36,7 +36,6 @@ jobs:
           for i in files:
               if i.filename.endswith(('README.md','app/build.gradle')):
                   notice('CONTENTS '+i.filename+'\n'+z.read(i).decode('utf-8','replace')[:5000])
-          PYCODE
           import difflib
           name=next(i.filename for i in files if i.filename.endswith('/app/src/main/assets/app.js'))
           before=(base/'app/src/main/assets/app.js').read_text().splitlines()
@@ -46,3 +45,4 @@ jobs:
           name=next(i.filename for i in files if i.filename.endswith('/README.md'))
           readme=z.read(name).decode('utf-8','replace')
           notice('README 1.6.3\n'+readme[readme.find('## Версия 1.6.3'):])
+          PYCODE
