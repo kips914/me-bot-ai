@@ -15,4 +15,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download 1.6 --repo "$GITHUB_REPOSITORY" -p 'Melbot_1.6_project.zip'
-          unzip -l Melbot_1.6_project.zip
+          unzip -q Melbot_1.6_project.zip -d project
+          find project -maxdepth 5 -type f | head -100 | while IFS= read -r line; do echo "::notice::$line"; done
+          find project -maxdepth 5 -type f \( -name '*gradle*' -o -name 'pubspec.yaml' -o -name 'package.json' -o -name 'README.md' \) | while IFS= read -r file; do
+            echo "::notice::FILE $file"
+            head -80 "$file" | while IFS= read -r line; do echo "::notice::$line"; done
+          done
