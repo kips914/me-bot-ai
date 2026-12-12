@@ -37,3 +37,12 @@ jobs:
               if i.filename.endswith(('README.md','app/build.gradle')):
                   notice('CONTENTS '+i.filename+'\n'+z.read(i).decode('utf-8','replace')[:5000])
           PYCODE
+          import difflib
+          name=next(i.filename for i in files if i.filename.endswith('/app/src/main/assets/app.js'))
+          before=(base/'app/src/main/assets/app.js').read_text().splitlines()
+          after=z.read(name).decode('utf-8','replace').splitlines()
+          diff='\n'.join(difflib.unified_diff(before,after,fromfile='1.6.2/app.js',tofile='1.6.3/app.js',n=1))
+          notice('APP.JS DIFF\n'+diff[:30000])
+          name=next(i.filename for i in files if i.filename.endswith('/README.md'))
+          readme=z.read(name).decode('utf-8','replace')
+          notice('README 1.6.3\n'+readme[readme.find('## Версия 1.6.3'):])
