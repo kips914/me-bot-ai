@@ -1,0 +1,32 @@
+name: Import 1.6.3 footage
+on:
+  push:
+    branches: ["arena/11906337-me-bot-ai"]
+    paths: [".github/workflows/import-footage.yml"]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/11906337-me-bot-ai
+      - name: Import footage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.6 --repo "$GITHUB_REPOSITORY" -p 'Melbot_1.6.3_project.zip' -D "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          z=zipfile.ZipFile(__import__('os').environ['RUNNER_TEMP']+'/Melbot_1.6.3_project.zip')
+          for n in (26,27,28,29):
+              name=f'Melbot_1.6_project/app/src/main/assets/{n}.webm'
+              Path(name).write_bytes(z.read(name))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Melbot_1.6_project/app/src/main/assets/{26,27,28,29}.webm
+          git commit -m 'Import 1.6.3 footage'
+          git push origin HEAD:arena/11906337-me-bot-ai
