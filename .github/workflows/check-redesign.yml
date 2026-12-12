@@ -42,5 +42,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6_redesign_debug.apk
-          gh release upload 1.6 Melbot_1.6_redesign_debug.apk --repo "$GITHUB_REPOSITORY"
+          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6.1_debug.apk
+          gh release upload 1.6 Melbot_1.6.1_debug.apk --repo "$GITHUB_REPOSITORY"

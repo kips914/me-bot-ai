@@ -5,18 +5,21 @@ function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeou
 function theme(){const d=cfg.th=='dark'||cfg.th=='sys'&&N.dark();document.documentElement.className=d?'dark':'';N.bar(d?'#121117':'#ffffff')}
 const CLIPS={привет:[16],отдых:[12,1],ждёт:[1,4],думает:[9,4],ошибка:[15,5],лимит:[14],радость:[7],хайп:[3,11],шок:[10,5],грусть:[8,6],злость:[2,13],говорит:[4,6,21],смех:[11,18,19],обида:[23,17],оскорбление:[22,20,24],похвала:[25,7],скепсис:[17,19]};
 const EMO=['обида','оскорбление','похвала','скепсис','радость','хайп','шок','смех','грусть','злость','говорит'];
-let state,last=0;const FX={радость:'🎉✨',похвала:'👏⭐',оскорбление:'💢🗯️',обида:'💧',хайп:'🔥⚡',смех:'😂🤣',шок:'😱❗',грусть:'💧🥀',злость:'💢🔥',привет:'👋✨'};
-function fx(s){for(let i=0;FX[s]&&i<14;i++){const e=document.createElement('span'),a=[...FX[s]];e.className='p';e.textContent=a[i%a.length];e.style.cssText=`left:${Math.random()*92}vw;top:60vh;--x:${Math.random()*120-60}px;animation-delay:${Math.random()*.4}s`;document.body.append(e);setTimeout(()=>e.remove(),2200)}
-if(s=='злость'||s=='шок'||s=='ошибка'){const g=$('stage');g.classList.add('shake');setTimeout(()=>g.classList.remove('shake'),500)}}
+let state,last=0,playSequence=0;const FX={радость:['🎉','✨'],похвала:['👏','⭐'],оскорбление:['💢'],обида:['💧'],хайп:['🔥','⚡'],смех:['😂'],шок:['❗'],грусть:['💧'],злость:['💢'],привет:['👋','✨']};
+function fx(s){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;const icons=FX[s];if(icons)for(let i=0;i<6;i++){const e=document.createElement('span');e.className='p';e.textContent=icons[i%icons.length];e.style.cssText=`left:${Math.random()*92}vw;top:60vh;--x:${Math.random()*120-60}px;animation-delay:${Math.random()*.3}s`;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+if(s==='злость'||s==='шок'||s==='ошибка'){const g=$('stage');g.classList.add('shake');setTimeout(()=>g.classList.remove('shake'),500)}}
 const LOUD=s=>!['ждёт','отдых','думает','слушает'].includes(s);CLIPS.слушает=[1,4,9];
-function play(s,once){const changed=s!=state;state=s;const a=CLIPS[s].filter(n=>n!=last||CLIPS[s].length<2),n=a[Math.random()*a.length|0],g=$('stage'),v=document.createElement('video');last=n;
-v.src=String(n).padStart(2,'0')+'.webm';v.playsInline=true;v.muted=!cfg.snd||!once&&!LOUD(s)||s=='ждёт';v.style.opacity=0;
-v.onplaying=()=>{v.style.opacity=1;g.querySelectorAll('video').forEach(o=>{if(o!=v){o.onended=null;o.style.opacity=0;setTimeout(()=>o.remove(),350)}})};
-v.onended=()=>play(once?'ждёт':busy?'думает':state);g.append(v);v.play().catch(()=>{v.muted=true;v.play()});
-g.classList.toggle('think',s=='думает');g.classList.toggle('err',s=='ошибка'||s=='лимит');$('state').textContent=s;if(changed)fx(s);if(once||s=='думает'||s=='слушает')rest()}
+function play(s,once){if(!CLIPS[s])s='ждёт';const changed=s!==state;state=s;const sequence=++playSequence,g=$('stage');
+// Discard obsolete loading videos; a late onplaying event must never replace the latest reaction.
+g.querySelectorAll('video[data-pending="true"]').forEach(v=>{v.pause();v.remove()});
+const a=CLIPS[s].filter(n=>n!==last||CLIPS[s].length<2),n=a[Math.random()*a.length|0],v=document.createElement('video');last=n;v.dataset.pending='true';v.src=String(n).padStart(2,'0')+'.webm';v.playsInline=true;v.dataset.quiet=String((!once&&!LOUD(s))||s==='ждёт');v.muted=!cfg.snd||v.dataset.quiet==='true';v.style.opacity=0;
+let timer=setTimeout(()=>failed(),8000);function failed(){clearTimeout(timer);if(sequence!==playSequence)return;v.onended=null;v.pause();v.remove();$('state').textContent='футаж недоступен'}
+v.onerror=failed;v.onplaying=()=>{if(sequence!==playSequence){v.pause();v.remove();return}clearTimeout(timer);v.dataset.pending='false';v.style.opacity=1;g.querySelectorAll('video').forEach(o=>{if(o!==v){o.onended=null;o.pause();o.style.opacity=0;setTimeout(()=>o.remove(),350)}})};
+v.onended=()=>{if(sequence!==playSequence)return;play(busy?'думает':once?'ждёт':state)};g.append(v);const attempt=v.play();if(attempt&&attempt.catch)attempt.catch(()=>{if(sequence!==playSequence)return;v.muted=true;const retry=v.play();if(retry&&retry.catch)retry.catch(failed)});
+g.classList.toggle('think',s==='думает');g.classList.toggle('err',s==='ошибка'||s==='лимит');$('state').textContent=s;if(changed)fx(s);if(once||s==='думает'||s==='слушает')rest()}
 function rest(){clearTimeout(idle);idle=setTimeout(()=>{if(!busy)play('отдых')},40000)}
 function mood(t){t=t.toLowerCase();return /дурак|идиот|туп(ой|ая)|дебил|лох\b|урод|отстой|заткнись|бесполезн/.test(t)?'оскорбление':/спасибо|молодец|красав|лучший|умница/.test(t)?'похвала':/не верю|гонишь|врёшь|врешь|да ладно/.test(t)?'скепсис':/привет|дарова|здаров|салют/.test(t)?'привет':/хах|ахах|смешн|шутк|мем/.test(t)?'смех':/груст|плохо|плак|обидн/.test(t)?'грусть':/бесит|злой|достал/.test(t)?'злость':/ура|победа|круто|топ|имба/.test(t)?'радость':null}
-function soundBtn(){$('mute').textContent=cfg.snd?'🔊':'🔇';$('snd').checked=cfg.snd;const v=document.querySelector('#stage video:last-of-type');if(v)v.muted=!cfg.snd}
+function soundBtn(){$('mute').textContent=cfg.snd?'🔊':'🔇';$('snd').checked=cfg.snd;const v=document.querySelector('#stage video:last-of-type');if(v)v.muted=!cfg.snd||v.dataset.quiet==='true'}
 function usage(){const day=new Date().toISOString().slice(0,10),u=get('use',{day,n:0,t:[]});if(u.day!=day){u.day=day;u.n=0}u.t=u.t.filter(x=>Date.now()-x<60000);return u}
 function info(){const u=usage();$('info').textContent='твой собеседник на связи';$('stat').textContent='Запросов сегодня: '+u.n+'. За минуту: '+u.t.length+' из 20. Дневной лимит устанавливается сервером и обновляется в 00:00 UTC. Мелбот — ИИ-пародия.'}
 async function models(){try{const j=await(await fetch('https://openrouter.ai/api/v1/models')).json();free=j.data.filter(m=>+m.pricing.prompt==0&&+m.pricing.completion==0&&!/guard|safety|embed|ocr/i.test(m.id)&&(m.architecture.output_modalities||[]).join()=='text')
@@ -31,11 +34,11 @@ else d.oncontextmenu=e=>{e.preventDefault();if(busy)return;$('q').value=m.conten
 $('chat').append(d);return d}
 function render(){$('chat').textContent='';cur.m.forEach(bubble);$('chat').scrollTop=1e9;$('chips').textContent='';if(!cur.m.length){const empty=document.createElement('div');empty.className='empty-chat';empty.innerHTML='<span class="empty-symbol">✳</span><b>Ну что, поболтаем?</b><p>Выбери тему или напиши свою</p>';$('chat').append(empty)}if(!cur.m.length)['Расскажи мем','Дай совет','Подними настроение','Помоги с учёбой'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('q').value=t;send()};$('chips').append(b)});info()}
 function list(){$('list').textContent='';const f=$('find').value.toLowerCase();chats.filter(c=>c.m.length&&c.t.toLowerCase().includes(f)).forEach(c=>{const r=document.createElement('div');r.className='row';const a=document.createElement('button'),x=document.createElement('button');a.textContent=c.t;x.textContent='✕';a.onclick=()=>open_(c);x.onclick=()=>{chats.splice(chats.indexOf(c),1);play('грусть',true);save();c==cur?(open_(),$('hist').classList.add('on'),list()):list()};r.append(a,x);$('list').append(r)})}
-function side(id){$('hist').classList.toggle('on',id=='hist');$('set').classList.toggle('on',id=='set');$('scrim').classList.toggle('on',!!id);if(id=='hist')list();if(id){$('q').blur();info()}}
-function back(){if(document.querySelector('.side.on')){side();return true}return false}
+function side(id){$('hist').classList.toggle('on',id=='hist');$('set').classList.toggle('on',id=='set');$('scrim').classList.toggle('on',id==='hist');$('set').setAttribute('aria-hidden',id==='set'?'false':'true');$('account-info').textContent=get('auth',null)?'Вы вошли как '+get('auth',{}).login:'Нет активного аккаунта';if(id=='hist')list();if(id){$('q').blur();info()}}
+function back(){if($('legal').classList.contains('on')){closeLegal();return true}if(document.querySelector('.side.on')){side();return true}return false}
 function heard(t){$('q').value=t;send()}
 function stop(){if(busy)busy.abort();N.say('')}
-function send(){if(busy){stop();return}const t=$('q').value.trim();if(!t&&!img)return;const m={role:'user',content:t||'Что на картинке?'};if(img)m.img=img;img=null;$('att').textContent='📎';$('q').value='';if(!cur.m.length)cur.t=m.content.slice(0,32);cur.m.push(m);survey();render();const md=mood(m.content);if(md){play(md,true);setTimeout(()=>{if(busy)play('думает')},1800)}ask()}
+function send(){if(busy){stop();return}const t=$('q').value.trim();if(!t&&!img)return;const m={role:'user',content:t||'Что на картинке?'};if(img)m.img=img;img=null;$('att').textContent='📎';$('q').value='';if(!cur.m.length)cur.t=m.content.slice(0,32);cur.m.push(m);survey();render();const md=mood(m.content);if(md)play(md,true);ask()}
 const SYS='Тебя зовут Мелбот. Ты остроумный приятель с характером стримера: энергичный, прямой, самоироничный. Сначала по-человечески и точно отвечай на вопрос. Шути к месту и коротко; сленг и мемы изредка, не в каждом сообщении, без кричалок, без повторов и без эмодзи через слово. На грусть и серьёзные темы отвечай спокойно и без шуток. На оскорбления отвечай с достоинством и лёгкой иронией, не оскорбляя в ответ. Ты ИИ-пародия, а не настоящий человек: не выдавай себя за него и не приписывай ему цитаты. Не рекламируй казино и ставки. Первой строкой ставь эмоцию ответа в квадратных скобках: ';
 async function ask(){const chat=cur,ctl=busy=new AbortController(),d=document.createElement('div');d.className='m';d.innerHTML='<span class="dots"></span>';$('chat').append(d);$('chat').scrollTop=1e9;$('chips').textContent='';$('send').textContent='■';if(!mood(chat.m[chat.m.length-1].content))play('думает');
 let text='',emo='',st='ошибка',err='Нет свободной модели. Повтори через минуту.';
@@ -59,7 +62,8 @@ $('send').onclick=send;$('mic').onclick=()=>N.voice();$('bh').onclick=$('bh-nav'
 $('bc').onclick=()=>side();$('mute').onclick=()=>{cfg.snd=!cfg.snd;put('cfg',cfg);soundBtn();toast(cfg.snd?'Звук включён':'Звук выключен')};
 $('q').oninput=()=>{if(!busy&&state!='слушает'&&$('q').value)play('слушает')};
 addEventListener('offline',()=>play('ошибка'));addEventListener('online',()=>play('радость',true));
-$('out').onclick=()=>{delete L.auth;side();delete L.server;gate()};
+$('out').onclick=()=>{delete L.auth;delete L.queue;side();delete L.server;gate()};
+$('privacy-link').onclick=()=>openLegal('privacy');$('terms-link').onclick=()=>openLegal('terms');$('legal-back').onclick=closeLegal;
 $('att').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75);$('att').textContent='🖼';toast('Картинка прикреплена');play('шок',true)};i.src=URL.createObjectURL(f);e.target.value=''};
 for(const k of['th','snd','sys']){const e=$(k),p=e.type=='checkbox'?'checked':'value';e[p]=cfg[k];e.onchange=()=>{cfg[k]=e[p];put('cfg',cfg);theme();info();soundBtn()}}
 $('exp').onclick=()=>{N.copy(cur.m.map(m=>(m.role=='user'?'Я: ':'Мелбот: ')+m.content).join('\n\n'));toast('Чат скопирован')};
@@ -67,7 +71,7 @@ let armed=0;$('wipe').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();re
 // Edge swipes leave chat scrolling, text selection and horizontal carousels intact.
 $('scrim').onclick=()=>side();document.querySelectorAll('.close-side').forEach(b=>b.onclick=()=>side());
 let gesture=null;
-addEventListener('touchstart',e=>{if(e.touches.length!==1||document.querySelector('.ov')){gesture=null;return}const t=e.touches[0];gesture={x:t.clientX,y:t.clientY,target:e.target};rest()},{passive:true});
+addEventListener('touchstart',e=>{if(e.touches.length!==1||(document.querySelector('.ov')||$('legal').classList.contains('on'))){gesture=null;return}const t=e.touches[0];gesture={x:t.clientX,y:t.clientY,target:e.target};rest()},{passive:true});
 addEventListener('touchcancel',()=>{gesture=null},{passive:true});
 addEventListener('touchend',e=>{if(!gesture||!e.changedTouches.length)return;const {x,y,target}=gesture;gesture=null;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y,s=$('stage');
 if(target.closest('#stage')){if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)*1.2){s.classList.toggle('min',dy<0)}else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)play(Object.keys(CLIPS)[Math.random()*13|0],true);return}
