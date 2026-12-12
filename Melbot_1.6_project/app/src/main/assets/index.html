@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+:root{--bg:#ffffff;--card:#f1f0f5;--fg:#17151f;--dim:#77738a;--ac:#6c3bff}
+.dark{--bg:#121117;--card:#222029;--fg:#f2f0f8;--dim:#9a96ab;--ac:#8b66ff}
+*{box-sizing:border-box;margin:0;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}body{background:var(--bg);color:var(--fg);display:flex;flex-direction:column;transition:background .3s}
+button,input,select,textarea{font:inherit;color:inherit;border:0;background:var(--card);border-radius:14px;padding:10px 12px}
+button{transition:transform .15s}button:active{transform:scale(.9)}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px}header div{flex:1;text-align:center;min-width:0}header small{display:block;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden}
+#stage{height:20vh;flex:none;position:relative;transition:height .35s;display:flex;justify-content:center;overflow:hidden}
+#stage.min{height:74px}#stage video{height:100%;max-width:100%;object-fit:contain;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#stage:before{content:"";position:absolute;width:60vw;height:60vw;top:10%;border-radius:50%;background:var(--ac);filter:blur(60px);opacity:.3;animation:glow 4s infinite alternate}
+#stage.think:before{animation-duration:.7s}#stage.err:before{background:#ff3b5c}#stage video{position:relative}
+#state{position:absolute;bottom:2px;font-size:12px;color:var(--dim)}
+#chat{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.m{line-height:1.5;white-space:pre-wrap;word-wrap:break-word;animation:up .3s;max-width:100%}
+.u{align-self:flex-end;background:var(--card);padding:10px 14px;border-radius:20px 20px 4px 20px;max-width:85%}
+.m img{display:block;max-width:180px;border-radius:12px}pre{background:var(--card);padding:10px;border-radius:10px;overflow-x:auto;white-space:pre;font-size:13px}
+.acts{display:flex;gap:6px;margin-top:4px}.acts button{font-size:12px;padding:5px 9px;color:var(--dim)}
+.dots{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--ac);animation:glow .6s infinite alternate}
+#chips{display:flex;gap:8px;overflow-x:auto;padding:0 10px;flex:none}#chips button{white-space:nowrap;font-size:13px}
+footer{display:flex;gap:6px;padding:8px;align-items:flex-end}textarea{flex:1;resize:none;min-width:0;max-height:110px}#send{background:var(--ac);color:#fff;min-width:44px}
+.side{position:fixed;top:0;bottom:0;width:84%;background:var(--bg);box-shadow:0 0 40px #0008;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;transition:transform .3s;z-index:2}
+#hist{left:0;transform:translateX(-110%)}#set{right:0;transform:translateX(110%)}#hist.on,#set.on{transform:none}
+.row{display:flex;gap:6px}.row :first-child{flex:1;text-align:left;overflow:hidden;white-space:nowrap}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ac);color:#fff;padding:8px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:.3s;z-index:3}
+@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes up{from{transform:translateY(14px);opacity:0}}@keyframes glow{to{transform:scale(1.25);opacity:.55}}
+body{background:radial-gradient(120% 60% at 50% 0,color-mix(in srgb,var(--ac) 22%,var(--bg)),var(--bg))}
+nav{display:flex;padding:4px 8px}nav button{flex:1;background:none;font-size:18px}nav small{display:block;font-size:11px;color:var(--dim)}
+.side{bottom:0}#stage video{position:absolute;bottom:0;transition:opacity .35s,transform .35s;animation:pop .45s,breathe 3s .45s infinite alternate;-webkit-mask-image:linear-gradient(#000 82%,transparent);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ac) 55%,transparent))}
+#stage.shake{animation:shake .5s}.p{position:fixed;font-size:26px;pointer-events:none;z-index:1;animation:fly 1.6s ease-out forwards}
+.u{background:linear-gradient(135deg,var(--ac),#c13bff);color:#fff}#send{box-shadow:0 0 16px var(--ac)}
+@keyframes breathe{to{transform:scale(1.04)}}@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}@keyframes fly{to{transform:translate(var(--x),-55vh) rotate(200deg);opacity:0}}
+</style>
+<header><button id="mute">🔊</button><div><b>Мелбот</b><small id="info"></small></div><button id="bn">＋</button></header>
+<div id="stage"><video id="v" playsinline></video><span id="state"></span></div>
+<div id="chat"></div><div id="chips"></div>
+<footer><button id="att">📎</button><input id="file" type="file" accept="image/*" hidden><textarea id="q" rows="1" placeholder="Напиши Мелботу"></textarea><button id="mic">🎤</button><button id="send">↑</button></footer>
+<nav><button id="bc">💬<small>Чат</small></button><button id="bh">🗂<small>Чаты</small></button><button id="bs">⚙️<small>Настройки</small></button></nav>
+<div class="side" id="hist"><b>Чаты</b><button id="bn2">＋ Новый чат</button><input id="find" placeholder="Поиск"><div id="list" style="display:contents"></div></div>
+<div class="side" id="set"><b>Настройки</b>
+<label>Тема</label><select id="th"><option value="sys">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+<label>Лимит в день (50 без пополнения, 1000 с ним)</label><input id="max" type="number">
+<label><input id="snd" type="checkbox"> Звук футажей включён</label>
+<label>Свои инструкции для бота</label><textarea id="sys" rows="3"></textarea>
+<button id="out">Выйти из аккаунта</button><button id="exp">Скопировать этот чат</button><button id="wipe">Удалить все чаты</button><small id="stat"></small></div>
+<div id="toast"></div>
+<script>window.SERVER="https://melbot-cloud-api.timakasaev10.workers.dev";</script><script src="extra.js"></script><script src="app.js"></script></html>
