@@ -1,0 +1,25 @@
+name: Import release project
+on:
+  push:
+    branches: ["arena/11906337-me-bot-ai"]
+    paths: [".github/workflows/import-project.yml"]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/11906337-me-bot-ai
+      - name: Import project from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.6 --repo "$GITHUB_REPOSITORY" -p 'Melbot_1.6_project.zip' -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/Melbot_1.6_project.zip" -d .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Melbot_1.6_project
+          git commit -m 'Import Android project from release 1.6'
+          git push origin HEAD:arena/11906337-me-bot-ai
