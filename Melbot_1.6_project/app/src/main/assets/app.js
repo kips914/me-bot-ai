@@ -4,13 +4,14 @@ let webEnabled=false;
 let cfg=Object.assign({th:'sys',model:'',snd:true,speak:true,sys:''},get('cfg',{})),chats=get('chats',[]),cur,busy=null,img=null,free=[],cool={},idle;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;setTimeout(()=>e.style.opacity=0,2200)}
 function theme(){const d=cfg.th=='dark'||cfg.th=='sys'&&N.dark();document.documentElement.className=d?'dark':'';N.bar(d?'#121117':'#ffffff')}
-const CLIPS={привет:[16],отдых:[12,1],ждёт:[1,4],думает:[9,4],ошибка:[15,5],лимит:[14],радость:[7],хайп:[3,11],шок:[10,5],грусть:[8,6],злость:[2,13],говорит:[4,6,21],смех:[11,18,19],обида:[23,17],оскорбление:[22,20,24],похвала:[25,7],скепсис:[17,19]};
+const CLIPS={привет:[16],отдых:[12,1],ждёт:[1,4],думает:[9,4,28],ошибка:[15,5],лимит:[14],радость:[7],хайп:[3,11,26,29],шок:[10,5],грусть:[8,6],злость:[2,13],говорит:[4,6,21,27],смех:[11,18,19],обида:[23,17],оскорбление:[22,20,24],похвала:[25,7],скепсис:[17,19]};
 const EMO=['обида','оскорбление','похвала','скепсис','радость','хайп','шок','смех','грусть','злость','говорит'];
 let state,last=0,playSequence=0;const FX={радость:['🎉','✨'],похвала:['👏','⭐'],оскорбление:['💢'],обида:['💧'],хайп:['🔥','⚡'],смех:['😂'],шок:['❗'],грусть:['💧'],злость:['💢'],привет:['👋','✨']};
 function fx(s){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;const icons=FX[s];if(icons)for(let i=0;i<6;i++){const e=document.createElement('span');e.className='p';e.textContent=icons[i%icons.length];e.style.cssText=`left:${Math.random()*92}vw;top:60vh;--x:${Math.random()*120-60}px;animation-delay:${Math.random()*.3}s`;document.body.append(e);setTimeout(()=>e.remove(),2200)}
 if(s==='злость'||s==='шок'||s==='ошибка'){const g=$('stage');g.classList.add('shake');setTimeout(()=>g.classList.remove('shake'),500)}}
 const LOUD=s=>!['ждёт','отдых','думает','слушает'].includes(s);CLIPS.слушает=[1,4,9];
-function play(s,once){if(!CLIPS[s])s='ждёт';const changed=s!==state;state=s;const sequence=++playSequence,g=$('stage');
+function pauseStage(){++playSequence;clearTimeout(idle);$('stage').querySelectorAll('video').forEach(v=>{v.onended=null;v.pause();v.remove()})}
+function play(s,once){if(document.body.classList.contains('auth-open'))return;if(!CLIPS[s])s='ждёт';const changed=s!==state;state=s;const sequence=++playSequence,g=$('stage');
 // Discard obsolete loading videos; a late onplaying event must never replace the latest reaction.
 g.querySelectorAll('video[data-pending="true"]').forEach(v=>{v.pause();v.remove()});
 const a=CLIPS[s].filter(n=>n!==last||CLIPS[s].length<2),n=a[Math.random()*a.length|0],v=document.createElement('video');last=n;v.dataset.pending='true';v.src=String(n).padStart(2,'0')+'.webm';v.playsInline=true;v.dataset.quiet=String((!once&&!LOUD(s))||s==='ждёт');v.muted=!cfg.snd||v.dataset.quiet==='true';v.style.opacity=0;
@@ -39,7 +40,7 @@ function side(id){$('hist').classList.toggle('on',id=='hist');$('set').classList
 function back(){if($('legal').classList.contains('on')){closeLegal();return true}if(document.querySelector('.side.on')){side();return true}return false}
 function heard(t){$('q').value=t;send()}
 function stop(){if(busy)busy.abort();N.say('')}
-function send(){if(busy){stop();return}const t=$('q').value.trim();if(!t&&!img)return;if(webEnabled&&!t)return toast('Напиши вопрос для поиска');const m={role:'user',content:t||'Что на картинке?',web:webEnabled};if(img)m.img=img;img=null;$('att').textContent='📎';$('q').value='';if(!cur.m.length)cur.t=m.content.slice(0,32);cur.m.push(m);survey();render();const md=mood(m.content);if(md)play(md,true);ask()}
+function send(){if(busy){stop();return}const t=$('q').value.trim();if(!t&&!img)return;if(webEnabled&&!t)return toast('Напиши вопрос для поиска');const m={role:'user',content:t||'Что на картинке?',web:webEnabled};if(img)m.img=img;img=null;$('attachment-preview').hidden=true;$('att').textContent='＋';$('q').value='';$('q').style.height='';if(!cur.m.length)cur.t=m.content.slice(0,32);cur.m.push(m);survey();render();const md=mood(m.content);if(md)play(md,true);ask()}
 // Full web search is provided by the server if configured. Wikipedia is a clearly labelled fallback.
 async function searchWeb(query,token,signal){
  query=query.trim().slice(0,300);if(!query)throw Error('Напиши вопрос для поиска.');
@@ -77,22 +78,26 @@ else{save();if(chat==cur){d.textContent=err+' ';const b=document.createElement('
 $('web-search').onclick=()=>{webEnabled=!webEnabled;$('web-search').setAttribute('aria-pressed',String(webEnabled));$('search-hint').textContent=webEnabled?'Вопрос уйдёт в поиск':'Выключен'};
 $('send').onclick=send;$('mic').onclick=()=>N.voice();$('bh').onclick=$('bh-nav').onclick=()=>side('hist');$('bs').onclick=()=>side('set');$('bn').onclick=$('bn2').onclick=()=>open_();$('find').oninput=list;
 $('bc').onclick=()=>side();$('mute').onclick=()=>{cfg.snd=!cfg.snd;put('cfg',cfg);soundBtn();toast(cfg.snd?'Звук включён':'Звук выключен')};
-$('q').oninput=()=>{if(!busy&&state!='слушает'&&$('q').value)play('слушает')};
+$('q').oninput=()=>{const q=$('q');q.style.height='auto';q.style.height=Math.min(q.scrollHeight,100)+'px';if(!busy&&state!='слушает'&&$('q').value)play('слушает')};
 addEventListener('offline',()=>play('ошибка'));addEventListener('online',()=>play('радость',true));
 $('out').onclick=()=>{delete L.auth;delete L.queue;side();delete L.server;gate()};
 $('privacy-link').onclick=()=>openLegal('privacy');$('terms-link').onclick=()=>openLegal('terms');$('legal-back').onclick=closeLegal;
-$('att').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75);$('att').textContent='🖼';toast('Картинка прикреплена');play('шок',true)};i.src=URL.createObjectURL(f);e.target.value=''};
+$('remove-attachment').onclick=()=>{img=null;$('attachment-preview').hidden=true;$('att').textContent='＋';toast('Изображение удалено')};
+$('att').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75);$('att').textContent='▧';$('attachment-preview').hidden=false;toast('Картинка прикреплена');play('шок',true)};i.src=URL.createObjectURL(f);e.target.value=''};
 for(const k of['th','snd','sys']){const e=$(k),p=e.type=='checkbox'?'checked':'value';e[p]=cfg[k];e.onchange=()=>{cfg[k]=e[p];put('cfg',cfg);theme();info();soundBtn()}}
 $('exp').onclick=()=>{N.copy(cur.m.map(m=>(m.role=='user'?'Я: ':'Мелбот: ')+m.content).join('\n\n'));toast('Чат скопирован')};
 let armed=0;$('wipe').onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();return toast('Нажми ещё раз для удаления')}chats=[];save();open_()};
+function setStageMin(min){$('stage').classList.toggle('min',min);$('toggle-stage').textContent=min?'Развернуть ↓':'Свернуть ↑';$('toggle-stage').setAttribute('aria-expanded',String(!min));$('toggle-stage').setAttribute('aria-label',min?'Развернуть персонажа':'Свернуть персонажа')}
+$('toggle-stage').onclick=()=>setStageMin(!$('stage').classList.contains('min'));
+$('chat').onscroll=()=>{const c=$('chat');$('jump-bottom').hidden=c.scrollHeight-c.scrollTop-c.clientHeight<100};$('jump-bottom').onclick=()=>{$('chat').scrollTo?$('chat').scrollTo({top:$('chat').scrollHeight,behavior:'smooth'}):$('chat').scrollTop=$('chat').scrollHeight};
 // Edge swipes leave chat scrolling, text selection and horizontal carousels intact.
 $('scrim').onclick=()=>side();document.querySelectorAll('.close-side').forEach(b=>b.onclick=()=>side());
 let gesture=null;
 addEventListener('touchstart',e=>{if(e.touches.length!==1||(document.querySelector('.ov')||$('legal').classList.contains('on'))){gesture=null;return}const t=e.touches[0];gesture={x:t.clientX,y:t.clientY,target:e.target};rest()},{passive:true});
 addEventListener('touchcancel',()=>{gesture=null},{passive:true});
 addEventListener('touchend',e=>{if(!gesture||!e.changedTouches.length)return;const {x,y,target}=gesture;gesture=null;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y,s=$('stage');
-if(target.closest('#stage')){if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)*1.2){s.classList.toggle('min',dy<0)}else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)play(Object.keys(CLIPS)[Math.random()*13|0],true);return}
+if(target.closest('#stage')&&!target.closest('button')){if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)*1.2){setStageMin(dy<0)}else if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)play(Object.keys(CLIPS)[Math.random()*13|0],true);return}
 if(target.closest('textarea,input,select,button,pre,#chips,.m')||Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.5)return;
 const on=document.querySelector('.side.on');if(on){if(on.id=='hist'?dx<0:dx>0)side()}else if(x<35&&dx>0)side('hist');else if(x>innerWidth-35&&dx<0)side('set')},{passive:true});
-theme();open_();models();soundBtn();{const h=new Date().getHours();play(h<6?'отдых':'привет',true)}
-gate();flush();
+theme();open_();models();soundBtn();gate();if(!document.body.classList.contains('auth-open')){const h=new Date().getHours();play(h<6?'отдых':'привет',true)}
+flush();
