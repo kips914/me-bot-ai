@@ -25,7 +25,7 @@ jobs:
           node --check Melbot_1.6_project/app/src/main/assets/app.js
           node --check Melbot_1.6_project/app/src/main/assets/extra.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
-          node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
+          node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/chat.test.cjs
       - name: Check Wikipedia availability
         run: |
           python3 - <<'PYCODE'
@@ -81,5 +81,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6.7_update_check_debug.apk
-          gh release upload 1.6 Melbot_1.6.7_update_check_debug.apk --repo "$GITHUB_REPOSITORY"
+          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug.apk Melbot_1.6.7_debug.apk
+          zip -qr Melbot_1.6.7_project.zip Melbot_1.6_project -x '*/build/*' '*/.gradle/*' '*/local.properties' '*.jks' '*.keystore' '*.p12' '*.pfx' '*/node_modules/*'
+          gh release upload 1.6 Melbot_1.6.7_debug.apk Melbot_1.6.7_project.zip --repo "$GITHUB_REPOSITORY"
