@@ -9,15 +9,15 @@
 </head>
 <body>
 <header class="topbar">
-  <button id="bh" class="icon-button" aria-label="Открыть историю чатов">☰</button>
-  <div class="brand"><div class="brand-mark">✳</div><div><b>мелбот<span>.</span></b><small id="info"></small></div></div>
-  <button id="mute" class="icon-button" aria-label="Включить или выключить звук">🔊</button>
-  <button id="bn" class="icon-button new-chat" aria-label="Новый чат">＋</button>
+  <button id="bh" class="top-icon" aria-label="Открыть историю чатов"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h11"/></svg></button>
+  <div class="brand"><span class="brand-spark">✧</span><div><b>melbot</b><small id="info"></small></div></div>
+  <button id="bn" class="top-icon" aria-label="Новый чат"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="profile" class="profile-button" aria-label="Открыть аккаунт и настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.4-4 2.9-6 7-6s6.6 2 7 6"/></svg></button>
 </header>
 <main class="main-content">
   <section id="stage" aria-label="Мелбот: свайп вверх сворачивает персонажа, вниз разворачивает">
     <div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
-    <div class="stage-label"><span class="live-dot"></span> ТВОЙ AI-СОБЕСЕДНИК</div><div class="stage-copy"><span>ВСЕГДА НА СВЯЗИ</span><strong>Привет,<br>я Мелбот<span>✦</span></strong><small>Чем займёмся сегодня?</small></div>
+    <div class="stage-label"><span class="live-dot"></span> LIVE REACTIONS</div>
     <video id="v" playsinline></video><span id="state"></span>
     <button id="toggle-stage" class="stage-hint" aria-label="Свернуть персонажа" aria-expanded="true">Свернуть ↑</button>
   </section>
@@ -26,21 +26,24 @@
   <div id="chips" aria-label="Идеи для разговора"></div>
 </main>
 <footer class="composer-wrap">
-  <div class="search-row"><button id="web-search" type="button" aria-pressed="false">⌕ Поиск в интернете</button><small id="search-hint">Выключен</small></div>
   <div id="attachment-preview" class="attachment-preview" hidden><span>▧ Изображение прикреплено</span><button id="remove-attachment" aria-label="Убрать изображение">✕</button></div>
-  <div class="composer"><button id="att" class="composer-icon" aria-label="Прикрепить изображение">＋</button><input id="file" type="file" accept="image/*" hidden><textarea id="q" rows="1" placeholder="Напиши что-нибудь..." aria-label="Сообщение"></textarea><button id="mic" class="composer-icon" aria-label="Голосовой ввод">🎙</button><button id="send" aria-label="Отправить сообщение">↑</button></div>
+  <div class="composer"><textarea id="q" rows="1" placeholder="Напиши сообщение..." aria-label="Сообщение"></textarea><div class="composer-tools">
+    <button id="att" class="composer-icon" aria-label="Прикрепить изображение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5v4a4 4 0 0 0 8 0v-9a3 3 0 0 0-6 0v8a2 2 0 0 0 4 0V8"/></svg></button><input id="file" type="file" accept="image/*" hidden>
+    <button id="web-search" class="composer-icon web-tool" type="button" aria-label="Поиск в интернете" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></button><small id="search-hint" class="visually-hidden">Выключен</small>
+    <button id="mic" class="composer-icon" aria-label="Голосовой ввод"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6"/></svg></button>
+    <button id="send" aria-label="Отправить сообщение">↑</button></div></div>
   <nav aria-label="Навигация"><button id="bc" class="nav-active"><span>✦</span><small>Чат</small></button><button id="bh-nav"><span>▤</span><small>История</small></button><button id="bs"><span>⚙</span><small>Настройки</small></button></nav>
 </footer>
 <div id="scrim" aria-hidden="true"></div>
 <aside class="side" id="hist" aria-label="История чатов"><div class="side-head"><div><small>ТВОИ РАЗГОВОРЫ</small><h2>История<span>.</span></h2></div><button class="close-side" aria-label="Закрыть">✕</button></div><button id="bn2" class="primary-button">＋ Новый чат</button><label class="field-label" for="find">ПОИСК</label><input id="find" placeholder="Найти разговор"><div id="list"></div><p class="gesture-note">← Свайпни, чтобы закрыть</p></aside>
-<aside class="side" id="set" aria-label="Настройки" aria-hidden="true"><div class="side-head"><div><small>ПОД СЕБЯ</small><h2>Настройки<span>.</span></h2></div><button class="close-side" aria-label="Вернуться к чату">←</button></div>
+<aside class="side" id="set" aria-label="Аккаунт и настройки" aria-hidden="true"><div class="side-head"><div><small>ЛИЧНЫЙ КАБИНЕТ</small><h2>Профиль<span>.</span></h2></div><button class="close-side" aria-label="Вернуться к чату">←</button></div><div class="profile-card"><div id="profile-initial" class="profile-avatar">✦</div><div><small>ВАШ АККАУНТ</small><b id="profile-login">Гость</b><span>Настройки и предпочтения</span></div></div>
 <div class="settings-card"><label class="field-label" for="th">ВНЕШНИЙ ВИД</label><select id="th"><option value="sys">Как в системе</option><option value="light">Светлая тема</option><option value="dark">Тёмная тема</option></select>
-<label class="switch-row"><span><b>Звук футажей</b><small>Эмоции со звуком</small></span><input id="snd" type="checkbox"></label></div>
+<label class="switch-row"><span><b>Звук футажей</b><small>Включён для роликов со звуковой дорожкой</small></span><input id="snd" type="checkbox"></label><button id="mute" class="setting-action sound-shortcut" aria-label="Переключить звук футажей">🔊</button></div>
 <div class="settings-card"><label class="field-label" for="sys">СВОИ ИНСТРУКЦИИ</label><textarea id="sys" rows="4" placeholder="Расскажи, как с тобой общаться"></textarea><small class="setting-help">Мелбот учтёт их в следующих ответах.</small></div>
 <div class="settings-card"><span class="field-label">АККАУНТ И ДАННЫЕ</span><small id="account-info" class="setting-help"></small><button id="exp" class="setting-action">Скопировать этот чат <span>↗</span></button><button id="wipe" class="setting-action">Удалить все чаты <span>×</span></button><button id="out" class="setting-action danger">Выйти из аккаунта <span>↗</span></button></div>
-<div class="settings-card"><span class="field-label">ЖЕСТЫ</span><small class="setting-help">От левого края — история, от правого — настройки. Смахни панель к краю, чтобы закрыть. Проведи вверх или вниз по персонажу, чтобы свернуть или развернуть его. Свайп вбок по персонажу меняет эмоцию.</small></div>
+<div class="settings-card"><span class="field-label">ЖЕСТЫ</span><small class="setting-help">От левого края — история, от правого — профиль. Свайп вверх или вниз по персонажу сворачивает или разворачивает его, вбок — меняет реакцию. Двойное касание персонажа — радость. Свайп вправо по ответу копирует его; свайп вниз в начале чата разворачивает персонажа.</small></div>
 <div class="settings-card"><span class="field-label">ДОКУМЕНТЫ</span><button id="privacy-link" class="setting-action">Политика конфиденциальности <span>↗</span></button><button id="terms-link" class="setting-action">Правила использования <span>↗</span></button></div>
-<small id="stat"></small><p class="app-version">Мелбот · версия 1.6.7</p></aside>
+<small id="stat"></small><p class="app-version">Мелбот · версия 1.6.8</p></aside>
 <section id="legal" aria-label="Документы" aria-hidden="true"><header class="legal-head"><button id="legal-back" class="icon-button" aria-label="Назад">←</button><div><b id="legal-title"></b><small id="legal-progress" class="legal-progress" aria-live="polite">Пролистай документ до конца</small></div></header><article id="privacy" class="legal-body" hidden>
 <h1>Политика конфиденциальности</h1><p class="legal-intro">Как данные обрабатываются в этой версии Мелбота.</p>
 <h2>О персонаже</h2><p>Приложение и его разработчики не имеют отношения к Мелстрою или представителям реального человека. «Мелстрой» в приложении — вымышленный персонаж, не имеющий отношения к реальному человеку. Любые совпадения случайны.</p><h2>Какие данные используются</h2><p>Для аккаунта нужны логин и пароль. Сервер хранит логин, соль и проверочное значение пароля; сам пароль в открытом виде не отправляется. На устройстве хранятся токен входа, настройки, история чатов, прикреплённые изображения и очередь отзывов. Эти локальные данные доступны пользователям устройства, использующим приложение.</p>

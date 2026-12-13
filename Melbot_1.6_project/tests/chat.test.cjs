@@ -65,7 +65,17 @@ test('removing a photo prevents a late image load from attaching it again',async
   try{let current;h.w.URL.createObjectURL=()=> 'blob:example';h.w.URL.revokeObjectURL=()=>{};h.w.Image=class {constructor(){current=this;this.width=100;this.height=100}set src(v){}};const input=h.d.getElementById('file');Object.defineProperty(input,'files',{configurable:true,value:[{type:'image/jpeg',size:1}]});input.dispatchEvent(new h.w.Event('change'));h.d.getElementById('remove-attachment').click();current.onload();assert(h.d.getElementById('attachment-preview').hidden);h.send('Только текст');await waitFor(()=>h.calls.length>0&&h.d.querySelectorAll('#chat .m').length>1);assert(!JSON.stringify(h.calls[0].messages).includes('image_url'))}finally{h.close()}
 });
 
-test('new keyed footage is available as muted talking animation',async()=>{
+test('new keyed footage respects the sound setting',async()=>{
   const h=harness({chat:async()=>response('ответ')});
-  try{for(let n=13935;n<=13943;n++)assert(fs.existsSync(path.join(base,`new_${n}.webm`)));h.w.Math.random=()=>0.99;h.w.play('говорит',true);const v=h.d.querySelector('#stage video:last-of-type');assert(v.getAttribute('src').startsWith('new_139'));assert.equal(v.muted,true);assert.deepEqual(h.errors,[])}finally{h.close()}
+  try{for(let n=13935;n<=13943;n++)assert(fs.existsSync(path.join(base,`new_${n}.webm`)));h.w.Math.random=()=>0.99;h.w.play('говорит',true);const v=h.d.querySelector('#stage video:last-of-type');assert(v.getAttribute('src').startsWith('new_139'));assert.equal(v.muted,false);h.d.getElementById('snd').click();assert.equal(v.muted,true);assert.deepEqual(h.errors,[])}finally{h.close()}
+});
+
+test('profile opens the account and settings without losing the chat',()=>{
+  const h=harness({chat:async()=>response('ответ')});
+  try{h.d.getElementById('profile').click();assert(h.d.getElementById('set').classList.contains('on'));assert.equal(h.d.getElementById('profile-login').textContent,'test');assert.equal(h.d.getElementById('set').getAttribute('aria-hidden'),'false');h.d.querySelector('#set .close-side').click();assert(!h.d.getElementById('set').classList.contains('on'));assert(h.d.getElementById('chat'));assert.deepEqual(h.errors,[])}finally{h.close()}
+});
+
+test('suggestion cards prepare a prompt or open the photo picker',()=>{
+  const h=harness({chat:async()=>response('ответ')});
+  try{const cards=h.d.querySelectorAll('#chips button');assert.equal(cards.length,4);cards[0].click();assert.equal(h.d.getElementById('q').value,'Помоги написать код');let clicked=false;h.d.getElementById('file').click=()=>{clicked=true};cards[1].click();assert(clicked);assert.equal(h.calls.length,0)}finally{h.close()}
 });
