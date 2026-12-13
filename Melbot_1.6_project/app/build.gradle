@@ -2,6 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+// Supply these values securely outside the repository. Existing installations
+// can only be updated by an APK signed with the same app signing key.
+def releaseKey = [
+    path: System.getenv('MELBOT_KEYSTORE_PATH'),
+    storePassword: System.getenv('MELBOT_KEYSTORE_PASSWORD'),
+    alias: System.getenv('MELBOT_KEY_ALIAS'),
+    keyPassword: System.getenv('MELBOT_KEY_PASSWORD')
+]
+def hasReleaseKey = releaseKey.values().every { it != null && !it.isEmpty() }
+
 android {
     namespace 'app.melbot'
     compileSdk 35
@@ -10,12 +20,37 @@ android {
         applicationId 'app.melbot'
         minSdk 24
         targetSdk 35
-        versionCode 12
-        versionName '1.6.5'
+        versionCode 13
+        versionName '1.6.6'
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(releaseKey.path)
+                storePassword releaseKey.storePassword
+                keyAlias releaseKey.alias
+                keyPassword releaseKey.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+afterEvaluate {
+    tasks.named('preReleaseBuild').configure {
+        doFirst {
+            if (!hasReleaseKey || !file(releaseKey.path).isFile()) {
+                throw new GradleException('Для release-сборки укажите существующее хранилище ключей и все MELBOT_KEY* переменные окружения. Не добавляйте ключ и пароли в репозиторий.')
+            }
+        }
     }
 }
