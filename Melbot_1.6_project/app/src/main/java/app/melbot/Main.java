@@ -6,7 +6,7 @@ public class Main extends Activity{
   tts=new TextToSpeech(this,new TextToSpeech.OnInitListener(){public void onInit(int i){if(i==0)tts.setLanguage(new Locale("ru"));}});
   w.addJavascriptInterface(new J(),"N");
   w.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> c,FileChooserParams p){
-   if(cb!=null)cb.onReceiveValue(null);cb=c;Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,1);return true;}});
+   if(cb!=null)cb.onReceiveValue(null);cb=c;Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,1);}catch(Exception ex){cb.onReceiveValue(null);cb=null;android.widget.Toast.makeText(Main.this,"Не удалось открыть галерею",android.widget.Toast.LENGTH_SHORT).show();}return true;}});
   setContentView(w);w.loadUrl("file:///android_asset/index.html");}
  class J{
   @JavascriptInterface public boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
