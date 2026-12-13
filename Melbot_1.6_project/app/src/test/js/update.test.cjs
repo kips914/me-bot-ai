@@ -7,13 +7,13 @@ const {JSDOM, VirtualConsole} = require('../../../../tests/node_modules/jsdom');
 const base=path.join(__dirname,'../../main/assets');
 const source=name=>fs.readFileSync(path.join(base,name),'utf8');
 async function waitFor(fn){for(let i=0;i<150;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out waiting for UI state')}
-function harness(versionCheck,testMode=false){
+function harness(versionCheck,testMode=false,installedVersion="1.6.7",initialAuth=false){
   let html=source('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'');
   html=html.replace('</body>',`<script>window.SERVER='https://melbot-cloud-api.timakasaev10.workers.dev';\n${source('extra.js')}\n${source('app.js')}</script></body>`);
   const calls=[],opened=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
   const dom=new JSDOM(html,{url:'https://app.invalid',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     Object.defineProperty(w.crypto,'subtle',{value:webcrypto.subtle});w.TextEncoder=TextEncoder;
-    w.N={isTest:()=>testMode,dark:()=>false,bar(){},copy(){},say(){},voice(){},appVersion:()=>'1.6.7',openLink:url=>opened.push(url)};
+    if(initialAuth)w.localStorage.setItem('auth',JSON.stringify({login:'tester',token:'test-token'}));w.N={isTest:()=>testMode,dark:()=>false,bar(){},copy(){},say(){},voice(){},appVersion:()=>installedVersion,openLink:url=>opened.push(url)};
     w.HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new w.Event('playing'));return Promise.resolve()};w.HTMLMediaElement.prototype.pause=function(){};
     w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:[]})};if(url.endsWith('/test-login')){calls.push({url,body:JSON.parse(opts.body)});return {ok:true,json:async()=>({login:'melbot_test_only_168',token:'test-token'})}};if(url.endsWith('/login')||url.endsWith('/register'))return {ok:true,json:async()=>({login:'tester',token:'test-token'})};if(url.endsWith('/version-check')){calls.push({url,opts,body:JSON.parse(opts.body)});return versionCheck()};throw Error('Unexpected fetch')};
   }});
@@ -50,4 +50,12 @@ test('checks again after each subsequent sign-in',async()=>{
 test('test build displays warning and opens without registration',async()=>{
   const h=harness(async()=>result({updateAvailable:false}),true);
   try{assert(h.d.querySelector('.test-notice'));assert(h.d.querySelector('.test-watermark'));assert(!h.d.querySelector('.auth-overlay'));h.d.querySelector('#profile').click();assert(h.d.querySelector('#account-info').textContent.includes('без аккаунта'));assert(h.d.querySelector('#out').hidden);await new Promise(r=>setTimeout(r,30));assert.deepEqual(h.errors,[])}finally{h.close()}
+});
+
+test('1.6.9 release notes appear after login only until dismissed, then version is checked',async()=>{
+ const h=harness(async()=>result({updateAvailable:false}));try{h.w.N.appVersion=()=> '1.6.9';h.submit();await waitFor(()=>h.d.querySelector('.release-notes'));assert.equal(h.calls.length,0);assert(h.d.querySelector('.release-notes').textContent.includes('1.6.9'));h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.6.9');assert.equal(JSON.parse(h.w.localStorage.getItem('seenReleaseNotes')),'1.6.9');h.d.getElementById('out').click();h.submit();await waitFor(()=>h.calls.length===2);assert(!h.d.querySelector('.release-notes'));assert.deepEqual(h.errors,[])}finally{h.close()}
+});
+
+test('existing signed-in user sees 1.6.9 notes and sends actual version after dismissal',async()=>{
+ const h=harness(async()=>result({updateAvailable:false}),false,'1.6.9',true);try{assert(h.d.querySelector('.release-notes'));assert(!h.d.querySelector('.auth-overlay'));assert.equal(h.calls.length,0);h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.6.9');assert.deepEqual(h.errors,[])}finally{h.close()}
 });

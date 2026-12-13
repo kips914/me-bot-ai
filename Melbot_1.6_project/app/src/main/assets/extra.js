@@ -25,6 +25,13 @@ async function checkForUpdates(auth){
     d.querySelector('#update-later').onclick=()=>d.remove();
   }catch(e){} // Network, timeouts and invalid server responses are non-fatal.
 }
+// Display once after this installed version is opened, without relying on the network.
+function showReleaseNotes(onClose){
+ let version='';try{if(typeof N.appVersion==='function')version=N.appVersion()}catch(e){}
+ if(TEST_BUILD||version!=='1.6.9'||get('seenReleaseNotes',null)==='1.6.9'){if(onClose)onClose();return}
+ const d=modal('<div class="release-notes"><span class="update-icon" aria-hidden="true">✦</span><h3 id="notes-title">Что нового в 1.6.9</h3><ul><li>Обновлены дизайн чата и окна приложения.</li><li>Профиль и настройки разделены.</li><li>Добавлены реакции, жесты и движение персонажа.</li><li>Улучшены обработка сообщений, фото и проверка обновлений.</li></ul><small>Интернет-поиск появится в будущем обновлении.</small><button class="main" id="notes-close" type="button">Понятно</button></div>');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','notes-title');
+ d.querySelector('#notes-close').onclick=()=>{put('seenReleaseNotes','1.6.9');d.remove();if(onClose)onClose()};
+}
 async function stretch(login,pass){const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pass),'PBKDF2',false,['deriveBits']);
 const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('melbot:'+login),iterations:200000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let acceptRegistration=null;
@@ -40,14 +47,14 @@ const d=modal(`<div class="auth-hero"><div class="auth-brand">✳ MELBOT<span>.<
 <label for="pw">Пароль</label><div class="password-wrap"><input id="pw" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"><button type="button" id="show-password" aria-label="Показать пароль" aria-pressed="false">Показать</button></div>
 <div id="confirm-wrap" hidden><label for="pw-confirm">Повтори пароль</label><input id="pw-confirm" type="password" autocomplete="new-password" maxlength="128" placeholder="Ещё раз пароль"></div>
 <div id="consent-wrap" hidden><small>После нажатия кнопки откроются политика конфиденциальности и правила использования. Пролистай их и нажми «Принять».</small><div class="legal-links"><button class="text-link" type="button" id="auth-privacy">Политика конфиденциальности</button><button class="text-link" type="button" id="auth-terms">Правила использования</button></div></div>
-<small id="recovery-note" hidden>Восстановление пароля пока недоступно. Сохрани пароль в надёжном месте.</small><small id="er" class="auth-error" role="alert"></small><button class="main" id="auth-submit" type="submit">Войти</button></form><div class="auth-footer">Мелбот · ИИ-пародия · 1.6.8</div></div>`);d.classList.add('auth-overlay');document.body.classList.add('auth-open');pauseStage();const greeting=$('auth-video');greeting.muted=true;if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const p=greeting.play();if(p&&p.catch)p.catch(()=>{});}else greeting.load();
+<small id="recovery-note" hidden>Восстановление пароля пока недоступно. Сохрани пароль в надёжном месте.</small><small id="er" class="auth-error" role="alert"></small><button class="main" id="auth-submit" type="submit">Войти</button></form><div class="auth-footer">Мелбот · ИИ-пародия · 1.6.9</div></div>`);d.classList.add('auth-overlay');document.body.classList.add('auth-open');pauseStage();const greeting=$('auth-video');greeting.muted=true;if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){const p=greeting.play();if(p&&p.catch)p.catch(()=>{});}else greeting.load();
 
 let registration=false,submitting=false;
 const switchMode=value=>{registration=value;$('login-tab').classList.toggle('active',!value);$('register-tab').classList.toggle('active',value);$('confirm-wrap').hidden=!value;$('consent-wrap').hidden=!value;$('recovery-note').hidden=!value;$('pw').autocomplete=value?'new-password':'current-password';$('auth-submit').textContent=value?'Создать аккаунт':'Войти';$('er').textContent=''};
 $('show-password').onclick=()=>{const visible=$('pw').type==='password';$('pw').type=visible?'text':'password';$('pw-confirm').type=visible?'text':'password';$('show-password').textContent=visible?'Скрыть':'Показать';$('show-password').setAttribute('aria-pressed',String(visible));$('show-password').setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль')};
 $('login-tab').onclick=()=>switchMode(false);$('register-tab').onclick=()=>switchMode(true);$('auth-privacy').onclick=()=>openLegal('privacy');$('auth-terms').onclick=()=>openLegal('terms');
 async function completeAuth(path,login,pass){if(submitting)return;submitting=true;const button=$('auth-submit');button.disabled=true;$('er').textContent='Подключаемся…';
-try{const auth=await api(path,{login,hash:await stretch(login,pass)});if(!auth.token||!auth.login)throw Error('Сервер вернул некорректный ответ.');put('auth',auth);$('pw').value='';$('pw-confirm').value='';greeting.pause();d.remove();document.body.classList.remove('auth-open');theme();play('привет',true);flush();checkForUpdates(auth)}
+try{const auth=await api(path,{login,hash:await stretch(login,pass)});if(!auth.token||!auth.login)throw Error('Сервер вернул некорректный ответ.');put('auth',auth);$('pw').value='';$('pw-confirm').value='';greeting.pause();d.remove();document.body.classList.remove('auth-open');theme();play('привет',true);flush();showReleaseNotes(()=>checkForUpdates(auth))}
 catch(error){$('er').textContent=error.name==='TypeError'?'Сервер недоступен. Проверь интернет или VPN.':error.message}
 finally{submitting=false;button.disabled=false}}
 $('auth-form').onsubmit=e=>{e.preventDefault();if(submitting)return;const login=$('lg').value.trim().toLowerCase(),pass=$('pw').value;
