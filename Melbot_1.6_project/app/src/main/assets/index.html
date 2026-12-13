@@ -15,6 +15,7 @@
   <button id="profile" class="profile-button" aria-label="Открыть аккаунт и настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.4-4 2.9-6 7-6s6.6 2 7 6"/></svg></button>
 </header>
 <main class="main-content">
+  <div id="test-usage" class="test-usage" role="status" hidden></div>
   <section id="stage" aria-label="Мелбот: свайп вверх сворачивает персонажа, вниз разворачивает">
     <div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
     <div class="stage-label"><span class="live-dot"></span> LIVE REACTIONS</div>
@@ -39,6 +40,7 @@
 <aside class="side" id="set" aria-label="Аккаунт и настройки" aria-hidden="true"><div class="side-head"><div><small>ЛИЧНЫЙ КАБИНЕТ</small><h2>Профиль<span>.</span></h2></div><button class="close-side" aria-label="Вернуться к чату">←</button></div><div class="profile-card"><div id="profile-initial" class="profile-avatar">✦</div><div><small>ВАШ АККАУНТ</small><b id="profile-login">Гость</b><span>Настройки и предпочтения</span></div></div>
 <div class="settings-card"><label class="field-label" for="th">ВНЕШНИЙ ВИД</label><select id="th"><option value="sys">Как в системе</option><option value="light">Светлая тема</option><option value="dark">Тёмная тема</option></select>
 <label class="switch-row"><span><b>Звук футажей</b><small>Включён для роликов со звуковой дорожкой</small></span><input id="snd" type="checkbox"></label><button id="mute" class="setting-action sound-shortcut" aria-label="Переключить звук футажей">🔊</button></div>
+<div class="settings-card" id="test-model-card" hidden><label class="field-label" for="test-model">БЕСПЛАТНАЯ МОДЕЛЬ</label><select id="test-model"><option value="">Автоматически</option></select><small class="setting-help">При выборе модели для фото она должна поддерживать изображения.</small></div>
 <div class="settings-card"><label class="field-label" for="sys">СВОИ ИНСТРУКЦИИ</label><textarea id="sys" rows="4" placeholder="Расскажи, как с тобой общаться"></textarea><small class="setting-help">Мелбот учтёт их в следующих ответах.</small></div>
 <div class="settings-card"><span class="field-label">АККАУНТ И ДАННЫЕ</span><small id="account-info" class="setting-help"></small><button id="exp" class="setting-action">Скопировать этот чат <span>↗</span></button><button id="wipe" class="setting-action">Удалить все чаты <span>×</span></button><button id="out" class="setting-action danger">Выйти из аккаунта <span>↗</span></button></div>
 <div class="settings-card"><span class="field-label">ЖЕСТЫ</span><small class="setting-help">От левого края — история, от правого — профиль. Свайп вверх или вниз по персонажу сворачивает или разворачивает его, вбок — меняет реакцию. Двойное касание персонажа — радость. Свайп вправо по ответу копирует его; свайп вниз в начале чата разворачивает персонажа.</small></div>

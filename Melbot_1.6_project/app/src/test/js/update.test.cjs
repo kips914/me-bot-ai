@@ -47,7 +47,7 @@ test('checks again after each subsequent sign-in',async()=>{
   try{h.submit();await waitFor(()=>h.calls.length===1);h.d.querySelector('#out').click();assert(h.d.querySelector('.auth-overlay'));h.submit();await waitFor(()=>h.calls.length===2);assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
-test('test build starts without login and gives an offline demo answer',async()=>{
+test('test build displays warning and opens without registration',async()=>{
   const h=harness(async()=>result({updateAvailable:false}),true);
-  try{assert(h.d.querySelector('.test-notice'));assert(h.d.querySelector('.test-watermark'));assert(!h.d.querySelector('.auth-overlay'));h.d.querySelector('.test-notice button').click();h.d.querySelector('#q').value='Привет';h.d.querySelector('#send').click();assert(h.d.querySelector('#chat').textContent.includes('Демо-ответ'));assert.equal(h.calls.length,0);h.d.querySelector('#profile').click();assert(h.d.querySelector('#account-info').textContent.includes('без аккаунта'));assert(h.d.querySelector('#out').hidden);assert.deepEqual(h.errors,[])}finally{h.close()}
+  try{assert(h.d.querySelector('.test-notice'));assert(h.d.querySelector('.test-watermark'));assert(!h.d.querySelector('.auth-overlay'));h.d.querySelector('#profile').click();assert(h.d.querySelector('#account-info').textContent.includes('без аккаунта'));assert(h.d.querySelector('#out').hidden);await new Promise(r=>setTimeout(r,30));assert.deepEqual(h.errors,[])}finally{h.close()}
 });
