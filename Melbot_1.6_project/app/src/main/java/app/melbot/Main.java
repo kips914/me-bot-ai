@@ -10,6 +10,7 @@ public class Main extends Activity{
   setContentView(w);w.loadUrl("file:///android_asset/index.html");}
  class J{
   @JavascriptInterface public boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
+  @JavascriptInterface public String appVersion(){try{String v=getPackageManager().getPackageInfo(getPackageName(),0).versionName;return v==null?"":v;}catch(Exception e){return "";}}
   @JavascriptInterface public void bar(final String c){runOnUiThread(new Runnable(){public void run(){int x=android.graphics.Color.parseColor(c);getWindow().setStatusBarColor(x);getWindow().setNavigationBarColor(x);getWindow().getDecorView().setSystemUiVisibility(c.equals("#ffffff")?8192|16:0);}});}
   @JavascriptInterface public void openLink(String url){try{Uri uri=Uri.parse(url);if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null)return;Intent i=new Intent(Intent.ACTION_VIEW,uri);startActivity(i);}catch(Exception ignored){}}
   @JavascriptInterface public void copy(String t){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("m",t));}

@@ -3,6 +3,25 @@ const css=document.createElement('style');css.textContent='.ov{position:fixed;in
 const srv=()=>window.SERVER||L.server||'';
 function modal(html){const d=document.createElement('div');d.className='ov';d.innerHTML='<div class="box">'+html+'</div>';document.body.append(d);return d}
 async function api(path,body){const r=await fetch(srv().replace(/\/+$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||r.status);return j}
+// The version check is informational and must never block a successful sign-in.
+async function checkForUpdates(auth){
+  try{
+    if(!auth||!auth.token||typeof N.appVersion!=='function')return;
+    const appVersion=N.appVersion();if(typeof appVersion!=='string'||!appVersion.trim())return;
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+    let response;
+    try{response=await fetch(srv().replace(/\/+$/,'')+'/version-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:auth.token,appVersion}),signal:controller.signal});if(!response.ok)return;response=await response.json()}
+    finally{clearTimeout(timeout)}
+    const current=get('auth',null);if(!current||current.token!==auth.token||!response||response.updateAvailable!==true)return;
+    const latest=typeof response.latestVersion==='string'?response.latestVersion.trim().slice(0,80):'';if(!latest)return;
+    let link=null;try{const u=new URL(response.downloadUrl);if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=2048)link=u.href}catch(e){}
+    const d=modal('<div class="update-dialog"><span class="update-icon" aria-hidden="true">✦</span><h3 id="update-title">Вышла новая версия Melbot!</h3><p>Доступна версия: <strong id="update-version"></strong></p><p>Обновите приложение, чтобы пользоваться последними возможностями.</p><small id="update-link-error" hidden>Ссылка для скачивания недоступна. Попробуйте позже.</small><button class="main" id="update-download" type="button">Скачать обновление</button><button id="update-later" type="button">Позже</button></div>');
+    d.classList.add('update-overlay');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','update-title');
+    d.querySelector('#update-version').textContent=latest;const download=d.querySelector('#update-download');download.disabled=!link;d.querySelector('#update-link-error').hidden=!!link;
+    download.onclick=()=>{if(!link)return;if(typeof N.openLink==='function')N.openLink(link);else window.open(link,'_blank','noopener');d.remove()};
+    d.querySelector('#update-later').onclick=()=>d.remove();
+  }catch(e){} // Network, timeouts and invalid server responses are non-fatal.
+}
 async function stretch(login,pass){const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pass),'PBKDF2',false,['deriveBits']);
 const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('melbot:'+login),iterations:200000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let acceptRegistration=null;
@@ -24,7 +43,7 @@ const switchMode=value=>{registration=value;$('login-tab').classList.toggle('act
 $('show-password').onclick=()=>{const visible=$('pw').type==='password';$('pw').type=visible?'text':'password';$('pw-confirm').type=visible?'text':'password';$('show-password').textContent=visible?'Скрыть':'Показать';$('show-password').setAttribute('aria-pressed',String(visible));$('show-password').setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль')};
 $('login-tab').onclick=()=>switchMode(false);$('register-tab').onclick=()=>switchMode(true);$('auth-privacy').onclick=()=>openLegal('privacy');$('auth-terms').onclick=()=>openLegal('terms');
 async function completeAuth(path,login,pass){if(submitting)return;submitting=true;const button=$('auth-submit');button.disabled=true;$('er').textContent='Подключаемся…';
-try{const auth=await api(path,{login,hash:await stretch(login,pass)});if(!auth.token||!auth.login)throw Error('Сервер вернул некорректный ответ.');put('auth',auth);$('pw').value='';$('pw-confirm').value='';greeting.pause();d.remove();document.body.classList.remove('auth-open');theme();play('привет',true);flush()}
+try{const auth=await api(path,{login,hash:await stretch(login,pass)});if(!auth.token||!auth.login)throw Error('Сервер вернул некорректный ответ.');put('auth',auth);$('pw').value='';$('pw-confirm').value='';greeting.pause();d.remove();document.body.classList.remove('auth-open');theme();play('привет',true);flush();checkForUpdates(auth)}
 catch(error){$('er').textContent=error.name==='TypeError'?'Сервер недоступен. Проверь интернет или VPN.':error.message}
 finally{submitting=false;button.disabled=false}}
 $('auth-form').onsubmit=e=>{e.preventDefault();if(submitting)return;const login=$('lg').value.trim().toLowerCase(),pass=$('pw').value;
