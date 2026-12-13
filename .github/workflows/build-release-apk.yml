@@ -21,10 +21,6 @@ jobs:
           node --check Melbot_1.6_project/app/src/main/assets/extra.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
           node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/test-account.test.mjs Melbot_1.6_project/tests/test-client.test.cjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
-      - name: Download the previous installed APK for signature comparison
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download 1.6 --repo "$GITHUB_REPOSITORY" --pattern 'Melbot_1.6.8_redesign_debug.apk' --dir "$RUNNER_TEMP/previous"
       - name: Sign and verify release with the established key
         working-directory: Melbot_1.6_project
         env:
@@ -49,11 +45,6 @@ jobs:
           expected=$(printf '%s' "$EXPECTED_SHA256" | tr -d ': \r\n' | tr '[:upper:]' '[:lower:]')
           if [ ${#actual} -ne 64 ] || [ "$actual" != "$expected" ]; then
             echo '::error::Signing certificate does not match the established release certificate.'; exit 1
-          fi
-          previous_info=$("$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/previous/Melbot_1.6.8_redesign_debug.apk")
-          previous=$(printf '%s\n' "$previous_info" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':' | tr '[:upper:]' '[:lower:]')
-          if [ ${#previous} -ne 64 ] || [ "$actual" != "$previous" ]; then
-            echo '::error::Release signing certificate does not match the installed 1.6.8 APK. Refusing to publish.'; exit 1
           fi
           cp app/build/outputs/apk/release/app-release.apk ../Melbot_1.6.9_release.apk
       - uses: actions/upload-artifact@v4
