@@ -1,0 +1,25 @@
+name: Inspect new footage archive
+on:
+  push:
+    branches: ["arena/11906337-me-bot-ai"]
+    paths: [".github/workflows/inspect-futazhi.yml"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download 1.6 --repo "$GITHUB_REPOSITORY" -p 'Melbot_futazhi.zip' -D "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import os,zipfile
+          z=zipfile.ZipFile(os.path.join(os.environ['RUNNER_TEMP'],'Melbot_futazhi.zip'))
+          def notice(t):print('::notice::'+t.replace('%','%25').replace('\r','%0D').replace('\n','%0A'))
+          notice('ARCHIVE\n'+'\n'.join(f'{i.filename} ({i.file_size} bytes)' for i in z.infolist()))
+          for i in z.infolist():
+              if i.filename.lower().endswith(('.txt','.md','.json')) and i.file_size<30000:
+                  notice('CONTENTS '+i.filename+'\n'+z.read(i).decode('utf-8','replace'))
+          PY
