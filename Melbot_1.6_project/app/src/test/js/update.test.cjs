@@ -7,15 +7,15 @@ const {JSDOM, VirtualConsole} = require('../../../../tests/node_modules/jsdom');
 const base=path.join(__dirname,'../../main/assets');
 const source=name=>fs.readFileSync(path.join(base,name),'utf8');
 async function waitFor(fn){for(let i=0;i<150;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out waiting for UI state')}
-function harness(versionCheck){
+function harness(versionCheck,testMode=false){
   let html=source('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'');
   html=html.replace('</body>',`<script>window.SERVER='https://melbot-cloud-api.timakasaev10.workers.dev';\n${source('extra.js')}\n${source('app.js')}</script></body>`);
   const calls=[],opened=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
   const dom=new JSDOM(html,{url:'https://app.invalid',runScripts:'dangerously',pretendToBeVisual:true,virtualConsole:vc,beforeParse(w){
     Object.defineProperty(w.crypto,'subtle',{value:webcrypto.subtle});w.TextEncoder=TextEncoder;
-    w.N={dark:()=>false,bar(){},copy(){},say(){},voice(){},appVersion:()=>'1.6.7',openLink:url=>opened.push(url)};
+    w.N={isTest:()=>testMode,dark:()=>false,bar(){},copy(){},say(){},voice(){},appVersion:()=>'1.6.7',openLink:url=>opened.push(url)};
     w.HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new w.Event('playing'));return Promise.resolve()};w.HTMLMediaElement.prototype.pause=function(){};
-    w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:[]})};if(url.endsWith('/login')||url.endsWith('/register'))return {ok:true,json:async()=>({login:'tester',token:'test-token'})};if(url.endsWith('/version-check')){calls.push({url,opts,body:JSON.parse(opts.body)});return versionCheck()};throw Error('Unexpected fetch')};
+    w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:[]})};if(url.endsWith('/test-login')){calls.push({url,body:JSON.parse(opts.body)});return {ok:true,json:async()=>({login:'melbot_test_only_168',token:'test-token'})}};if(url.endsWith('/login')||url.endsWith('/register'))return {ok:true,json:async()=>({login:'tester',token:'test-token'})};if(url.endsWith('/version-check')){calls.push({url,opts,body:JSON.parse(opts.body)});return versionCheck()};throw Error('Unexpected fetch')};
   }});
   const w=dom.window,d=w.document;
   return {w,d,calls,opened,errors,submit(){d.querySelector('#lg').value='tester';d.querySelector('#pw').value='password123';d.querySelector('#auth-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}))},close(){w.close()}};
@@ -45,4 +45,9 @@ test('a successful registration also checks for updates',async()=>{
 test('checks again after each subsequent sign-in',async()=>{
   const h=harness(async()=>result({updateAvailable:false}));
   try{h.submit();await waitFor(()=>h.calls.length===1);h.d.querySelector('#out').click();assert(h.d.querySelector('.auth-overlay'));h.submit();await waitFor(()=>h.calls.length===2);assert.deepEqual(h.errors,[])}finally{h.close()}
+});
+
+test('test build warns, shows watermark, and uses only test login',async()=>{
+  const h=harness(async()=>result({updateAvailable:false}),true);
+  try{assert(h.d.querySelector('.test-notice'));assert(h.d.querySelector('.test-watermark'));assert(h.d.querySelector('#register-tab').hidden);assert(h.d.querySelector('#lg').readOnly);assert.equal(h.d.querySelector('#lg').value,'melbot_test_only_168');h.d.querySelector('.test-notice button').click();h.d.querySelector('#pw').value='password123';h.d.querySelector('#auth-form').dispatchEvent(new h.w.Event('submit',{bubbles:true,cancelable:true}));await waitFor(()=>h.calls.some(c=>c.url.endsWith('/test-login')));assert.equal(h.calls[0].body.login,'melbot_test_only_168');assert(h.d.querySelector('.test-watermark'));assert.deepEqual(h.errors,[])}finally{h.close()}
 });

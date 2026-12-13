@@ -11,9 +11,20 @@ if(u.pathname=='/stats'){if(!env.ADMIN||u.searchParams.get('key')!=env.ADMIN)ret
  return out({likes:items.filter(i=>i.v==1).length,dislikes:items.filter(i=>i.v==-1).length,items})}
 if(req.method!='POST')return out({ok:true});
 let b;try{b=await req.json()}catch(e){return out({error:'плохой запрос'},400)}
+// Test credentials are configured on the server, never embedded in the APK.
+// This is a separate identity; normal login/registration cannot issue its tokens.
+const TEST_LOGIN='melbot_test_only_168';
+if(u.pathname=='/test-login'){
+ if(!env.TEST_LOGIN_HASH||!/^[0-9a-f]{64}$/.test(env.TEST_LOGIN_HASH))return out({error:'Тестовый вход ещё не настроен на сервере'},503);
+ if(await env.DB.get('u:'+TEST_LOGIN))return out({error:'Тестовый логин уже занят. Обратитесь к оператору.'},409);
+ const tries=+await env.DB.get('r:test:'+TEST_LOGIN)||0;if(tries>=10)return out({error:'Много попыток. Подожди 10 минут.'},429);
+ if(String(b.login||'').toLowerCase()!==TEST_LOGIN||b.hash!==env.TEST_LOGIN_HASH){await env.DB.put('r:test:'+TEST_LOGIN,String(tries+1),{expirationTtl:600});return out({error:'Неверный тестовый логин или пароль'},401)}
+ const token=crypto.randomUUID();await env.DB.put('t:'+token,'test:'+TEST_LOGIN,{expirationTtl:7776000});return out({token,login:TEST_LOGIN})
+}
 if(u.pathname=='/register'||u.pathname=='/login'){
  const login=String(b.login||'').toLowerCase();
  if(!/^[a-z0-9_]{3,20}$/.test(login)||!/^[0-9a-f]{64}$/.test(b.hash))return out({error:'Логин: 3–20 латинских букв или цифр'},400);
+ if(login===TEST_LOGIN)return out({error:'Этот логин зарезервирован'},403);
  const tries=+await env.DB.get('r:'+login)||0;if(tries>=10)return out({error:'Много попыток. Подожди 10 минут.'},429);
  let user=JSON.parse(await env.DB.get('u:'+login));
  if(u.pathname=='/register'){if(user)return out({error:'Логин занят'},409);

@@ -9,6 +9,7 @@ public class Main extends Activity{
    if(cb!=null)cb.onReceiveValue(null);cb=c;Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);try{startActivityForResult(i,1);}catch(Exception ex){cb.onReceiveValue(null);cb=null;android.widget.Toast.makeText(Main.this,"Не удалось открыть галерею",android.widget.Toast.LENGTH_SHORT).show();}return true;}});
   setContentView(w);w.loadUrl("file:///android_asset/index.html");}
  class J{
+  @JavascriptInterface public boolean isTest(){return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;}
   @JavascriptInterface public boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
   @JavascriptInterface public String appVersion(){try{String v=getPackageManager().getPackageInfo(getPackageName(),0).versionName;return v==null?"":v;}catch(Exception e){return "";}}
   @JavascriptInterface public void bar(final String c){runOnUiThread(new Runnable(){public void run(){int x=android.graphics.Color.parseColor(c);getWindow().setStatusBarColor(x);getWindow().setNavigationBarColor(x);getWindow().getDecorView().setSystemUiVisibility(c.equals("#ffffff")?8192|16:0);}});}
