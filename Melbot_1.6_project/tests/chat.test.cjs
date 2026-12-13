@@ -72,7 +72,7 @@ test('new keyed footage respects the sound setting',async()=>{
 
 test('profile opens the account and settings without losing the chat',()=>{
   const h=harness({chat:async()=>response('ответ')});
-  try{h.d.getElementById('profile').click();assert(h.d.getElementById('set').classList.contains('on'));assert.equal(h.d.getElementById('profile-login').textContent,'test');assert.equal(h.d.getElementById('set').getAttribute('aria-hidden'),'false');h.d.querySelector('#set .close-side').click();assert(!h.d.getElementById('set').classList.contains('on'));assert(h.d.getElementById('chat'));assert.deepEqual(h.errors,[])}finally{h.close()}
+  try{h.d.getElementById('profile').click();assert(h.d.getElementById('account').classList.contains('on'));assert.equal(h.d.getElementById('profile-login').textContent,'test');assert.equal(h.d.getElementById('account').getAttribute('aria-hidden'),'false');h.d.getElementById('account-settings').click();assert(h.d.getElementById('set').classList.contains('on'));assert(!h.d.getElementById('account').classList.contains('on'));h.d.querySelector('#set .close-side').click();assert(!h.d.getElementById('set').classList.contains('on'));assert(h.d.getElementById('chat'));assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
 test('suggestion cards prepare a prompt or open the photo picker',()=>{
