@@ -9,7 +9,7 @@ const response = value => ({ok:true, status:200, body:{getReader(){let sent=fals
 const model = (id, inputs=['text']) => ({id,pricing:{prompt:'0',completion:'0'},architecture:{input_modalities:inputs,output_modalities:['text']},context_length:4096});
 const failure = (status, error='unavailable') => ({ok:false,status,text:async()=>error});
 async function waitFor(fn){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out waiting for UI state')}
-function harness({models=[model('example/text:free')],chat}){
+function harness({models=[model('example/text:free')],chat,search}){
   let html=source('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'');
   html=html.replace('</body>',`<script>window.SERVER='https://server.invalid';\n${source('extra.js')}\n${source('app.js')}</script></body>`);
   const calls=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
@@ -17,7 +17,7 @@ function harness({models=[model('example/text:free')],chat}){
     w.TextDecoder=TextDecoder;w.localStorage.setItem('auth',JSON.stringify({token:'t',login:'test'}));
     w.N={dark:()=>false,bar(){},copy(){},say(){},voice(){},openLink(){}};
     w.HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new w.Event('playing'));return Promise.resolve()};w.HTMLMediaElement.prototype.pause=function(){};
-    w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:models})};if(url.endsWith('/chat')){const body=JSON.parse(opts.body);calls.push(body);return chat(body,calls.length,opts)}throw Error('Unexpected request: '+url)};
+    w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:models})};if(url.endsWith('/search')&&search)return search(JSON.parse(opts.body),opts);if(url.endsWith('/chat')){const body=JSON.parse(opts.body);calls.push(body);return chat(body,calls.length,opts)}throw Error('Unexpected request: '+url)};
   }});
   const w=dom.window,d=w.document;
   return {w,d,calls,errors,send(text){d.getElementById('q').value=text;d.getElementById('send').click()},close(){w.close()}};
@@ -79,3 +79,9 @@ test('suggestion cards prepare a prompt or open the photo picker',()=>{
   const h=harness({chat:async()=>response('ответ')});
   try{const cards=h.d.querySelectorAll('#chips button');assert.equal(cards.length,4);cards[0].click();assert.equal(h.d.getElementById('q').value,'Помоги написать код');let clicked=false;h.d.getElementById('file').click=()=>{clicked=true};cards[1].click();assert(clicked);assert.equal(h.calls.length,0)}finally{h.close()}
 });
+
+test('ordinary search uses Tavily content and displays the actual source and quota',async()=>{let body;const h=harness({search:async b=>{body=b;return {ok:true,status:200,json:async()=>({provider:'tavily',remaining:19,limit:20,results:[{title:'Статья',url:'https://example.org/news',content:'Содержимое страницы',score:.95}]})}},chat:async()=>response('[говорит] Ответ [1]')});try{h.d.getElementById('web-search').click();h.send('Новости');await waitFor(()=>h.d.querySelector('.sources'));assert.equal(body.token,'t');assert.equal(body.query,'Новости');assert(JSON.stringify(h.calls[0].messages).includes('Содержимое страницы'));assert(h.d.querySelector('.sources').textContent.includes('https://example.org/news'));assert(h.d.getElementById('search-hint').textContent.includes('19/20'));assert.deepEqual(h.errors,[])}finally{h.close()}});
+test('ordinary search failure does not call AI or silently fall back',async()=>{const h=harness({search:async()=>({ok:false,status:503,json:async()=>({error:'offline'})}),chat:async()=>response('unexpected')});try{h.d.getElementById('web-search').click();h.send('Новости');await waitFor(()=>h.d.querySelector('.message-error'));assert(h.d.querySelector('.message-error').textContent.includes('недоступен'));assert.equal(h.calls.length,0);assert.deepEqual(h.errors,[])}finally{h.close()}});
+
+test('search keeps six safe sources and rejects unsafe URLs',async()=>{const results=Array.from({length:6},(_,i)=>({title:'Источник '+i,url:`https://example.org/${i}`,content:`Текст страницы ${i}`}));results.splice(1,0,{title:'bad',url:'javascript:alert(1)',content:'not safe'});results.push({title:'Последний',url:'https://example.org/7',content:'дополнительно'});const h=harness({search:async()=>({ok:true,status:200,json:async()=>({results,limit:20,remaining:18})}),chat:async()=>response('[говорит] Ответ')});try{h.d.getElementById('web-search').click();h.send('найди');await waitFor(()=>h.d.querySelector('.sources'));assert(!h.d.querySelector('.sources').textContent.includes('javascript:'));assert.equal(h.d.querySelectorAll('.sources button').length,6);assert(JSON.stringify(h.calls[0].messages).includes('Текст страницы 4'));assert(!JSON.stringify(h.calls[0].messages).includes('not safe'))}finally{h.close()}});
+test('cancel during search does not send a chat request',async()=>{let finish;const h=harness({search:()=>new Promise(resolve=>{finish=resolve}),chat:async()=>response('ошибка')});try{h.d.getElementById('web-search').click();h.send('вопрос');await waitFor(()=>finish);assert(h.d.getElementById('chat').textContent.includes('Ищу информацию в интернете…'));h.d.getElementById('send').click();finish({ok:true,status:200,json:async()=>({results:[{title:'x',url:'https://example.org',content:'текст'}]})});await new Promise(r=>setTimeout(r,40));assert.equal(h.calls.length,0);assert(h.d.querySelector('.message-error').textContent.includes('Остановлено'))}finally{h.close()}});
