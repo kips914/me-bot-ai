@@ -112,3 +112,10 @@ test('Worker status format is compatible with all three providers and stays out 
     assert.equal(answer,'Ответ');assert.equal(received.length,1);assert.equal(received[0].provider,provider);assert.equal(received[0].model,model);assert.equal(received[0].message,status.message);
   }}finally{h.close()}
 });
+
+test('gestures ignore controls and modal, copy the correct answer, and preserve vertical scrolling',()=>{
+ const h=harness({chat:async()=>response('unused')});try{let copied='';h.w.N.copy=t=>copied=t;h.w.open_({t:'Тест',m:[{role:'user',content:'Вопрос',status:'sent'},{role:'assistant',content:'Нужный ответ'}]});
+ const swipe=(target,x,y,dx,dy)=>{const start=new h.w.Event('touchstart',{bubbles:true});Object.defineProperty(start,'touches',{value:[{clientX:x,clientY:y}]});target.dispatchEvent(start);const end=new h.w.Event('touchend',{bubbles:true});Object.defineProperty(end,'changedTouches',{value:[{clientX:x+dx,clientY:y+dy}]});target.dispatchEvent(end)};
+ const answer=h.d.querySelectorAll('#chat .m')[1];swipe(answer,100,200,130,5);assert.equal(copied,'Нужный ответ');copied='';swipe(answer,100,200,20,130);assert.equal(copied,'');swipe(h.d.querySelector('#q'),2,200,130,3);assert(!h.d.querySelector('#hist').classList.contains('on'));swipe(h.d.querySelector('.main-content'),2,200,130,3);assert(h.d.querySelector('#hist').classList.contains('on'));h.w.side('set');h.d.querySelector('#open-style').click();swipe(h.d.querySelector('#style-title'),3,100,150,0);assert(h.d.querySelector('#set').classList.contains('on'));assert.equal(h.d.querySelector('#style-dialog').hidden,false);
+ }finally{h.close()}
+});
