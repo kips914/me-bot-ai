@@ -52,10 +52,10 @@ test('test build displays warning and opens without registration',async()=>{
   try{assert(h.d.querySelector('.test-notice'));assert(h.d.querySelector('.test-watermark'));assert(!h.d.querySelector('.auth-overlay'));h.d.querySelector('#profile').click();assert(h.d.querySelector('#account-info').textContent.includes('без аккаунта'));assert(h.d.querySelector('#out').hidden);await new Promise(r=>setTimeout(r,30));assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
-test('1.6.9 release notes appear after login only until dismissed, then version is checked',async()=>{
- const h=harness(async()=>result({updateAvailable:false}));try{h.w.N.appVersion=()=> '1.6.9';h.submit();await waitFor(()=>h.d.querySelector('.release-notes'));assert.equal(h.calls.length,0);assert(h.d.querySelector('.release-notes').textContent.includes('1.6.9'));h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.6.9');assert.equal(JSON.parse(h.w.localStorage.getItem('seenReleaseNotes')),'1.6.9');h.d.getElementById('out').click();h.submit();await waitFor(()=>h.calls.length===2);assert(!h.d.querySelector('.release-notes'));assert.deepEqual(h.errors,[])}finally{h.close()}
+test('1.7.0 release notes appear after login only until dismissed, then version is checked',async()=>{
+ const h=harness(async()=>result({updateAvailable:false}));try{h.w.N.appVersion=()=> '1.7.0';h.submit();await waitFor(()=>h.d.querySelector('.release-notes'));assert.equal(h.calls.length,0);assert(h.d.querySelector('.release-notes').textContent.includes('1.7.0'));h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.7.0');assert.equal(JSON.parse(h.w.localStorage.getItem('seenReleaseNotes')),'1.7.0');h.d.getElementById('out').click();h.submit();await waitFor(()=>h.calls.length===2);assert(!h.d.querySelector('.release-notes'));assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
-test('existing signed-in user sees 1.6.9 notes and sends actual version after dismissal',async()=>{
- const h=harness(async()=>result({updateAvailable:false}),false,'1.6.9',true);try{assert(h.d.querySelector('.release-notes'));assert(!h.d.querySelector('.auth-overlay'));assert.equal(h.calls.length,0);h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.6.9');assert.deepEqual(h.errors,[])}finally{h.close()}
+test('existing signed-in user sees 1.7.0 notes and sends actual version after dismissal',async()=>{
+ const h=harness(async()=>result({updateAvailable:false}),false,'1.7.0',true);try{assert(h.d.querySelector('.release-notes'));assert(!h.d.querySelector('.auth-overlay'));assert.equal(h.calls.length,0);h.d.querySelector('#notes-close').click();await waitFor(()=>h.calls.length===1);assert.equal(h.calls[0].body.appVersion,'1.7.0');assert.deepEqual(h.errors,[])}finally{h.close()}
 });

@@ -33,14 +33,12 @@ test('a follow-up text question does not resend an old photo or require a vision
   try{h.w.open_({t:'chat',m:[{role:'user',content:'что на фото?',img:'data:image/jpeg;base64,QUJD',status:'sent'},{role:'assistant',content:'описание'}]});h.send('Расскажи ещё');await waitFor(()=>h.d.getElementById('chat').textContent.includes('Текстовый ответ'));const messages=h.calls[0].messages;assert(!JSON.stringify(messages).includes('data:image'));assert.equal(messages[messages.length-1].content,'Расскажи ещё');assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
-test('retry sends the exact failed photo and falls back between vision models',async()=>{
-  const h=harness({models:[model('example/vision-a:free',['text','image']),model('example/vision-b:free',['text','image'])],chat:async(_body,n)=>n===1?failure(503):response('[говорит] Вижу фото')});
-  try{const img='data:image/jpeg;base64,QUJD';h.w.open_({t:'chat',m:[{role:'user',content:'Что это?',img,status:'failed',error:'Ошибка'}]});h.d.querySelector('.message-error button').click();await waitFor(()=>h.d.getElementById('chat').textContent.includes('Вижу фото'));assert.equal(h.calls.length,2);for(const call of h.calls){const last=call.messages[call.messages.length-1];assert.equal(last.content[0].text,'Что это?');assert.equal(last.content[1].image_url.url,img)}assert.deepEqual(h.errors,[])}finally{h.close()}
+test('failed photo can be retried without duplicate automatic provider requests',async()=>{
+ const h=harness({chat:async(_body,n)=>n===1?failure(503):response('[говорит] Вижу фото')});try{const img='data:image/jpeg;base64,QUJD';h.w.open_({t:'chat',m:[{role:'user',content:'Что это?',img,status:'failed'}]});h.d.querySelector('.message-error button').click();await waitFor(()=>h.d.querySelectorAll('.message-error').length===2);assert.equal(h.calls.length,1);h.d.querySelectorAll('.message-error button')[1].click();await waitFor(()=>h.d.getElementById('chat').textContent.includes('Вижу фото'));assert.equal(h.calls.length,2);for(const call of h.calls){const last=call.messages.at(-1);assert.equal(last.content[1].image_url.url,img);assert.equal(call.model,undefined)}assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
-test('no available vision model gives a clear error without sending the photo',async()=>{
-  const h=harness({chat:async()=>response('unexpected')});
-  try{h.w.open_({t:'chat',m:[{role:'user',content:'Что это?',img:'data:image/jpeg;base64,QUJD',status:'failed'}]});h.d.querySelector('.message-error button').click();await waitFor(()=>h.d.getElementById('chat').textContent.includes('бесплатной модели для фото'));assert.equal(h.calls.length,0)}finally{h.close()}
+test('photo is sent to server without relying on OpenRouter model discovery',async()=>{
+ const h=harness({models:[],chat:async()=>response('[говорит] Вижу фото')});try{h.w.open_({t:'chat',m:[{role:'user',content:'Что это?',img:'data:image/jpeg;base64,QUJD',status:'failed'}]});h.d.querySelector('.message-error button').click();await waitFor(()=>h.d.getElementById('chat').textContent.includes('Вижу фото'));assert.equal(h.calls.length,1);assert.equal(h.calls[0].messages.at(-1).content[1].image_url.url,'data:image/jpeg;base64,QUJD')}finally{h.close()}
 });
 
 test('a cancelled response cannot overwrite or attach to the next question',async()=>{
@@ -62,7 +60,7 @@ test('photo preparation blocks sending, compresses the selected image, and clean
 
 test('removing a photo prevents a late image load from attaching it again',async()=>{
   const h=harness({chat:async()=>response('текст')});
-  try{let current;h.w.URL.createObjectURL=()=> 'blob:example';h.w.URL.revokeObjectURL=()=>{};h.w.Image=class {constructor(){current=this;this.width=100;this.height=100}set src(v){}};const input=h.d.getElementById('file');Object.defineProperty(input,'files',{configurable:true,value:[{type:'image/jpeg',size:1}]});input.dispatchEvent(new h.w.Event('change'));h.d.getElementById('remove-attachment').click();current.onload();assert(h.d.getElementById('attachment-preview').hidden);h.send('Только текст');await waitFor(()=>h.calls.length>0&&h.d.querySelectorAll('#chat .m').length>1);assert(!JSON.stringify(h.calls[0].messages).includes('image_url'))}finally{h.close()}
+  try{let current;h.w.URL.createObjectURL=()=> 'blob:example';h.w.URL.revokeObjectURL=()=>{};h.w.Image=class {constructor(){current=this;this.width=100;this.height=100}set src(v){}};const input=h.d.getElementById('file');Object.defineProperty(input,'files',{configurable:true,value:[{type:'image/jpeg',size:1}]});input.dispatchEvent(new h.w.Event('change'));h.d.getElementById('remove-attachment').click();current.onload();assert(h.d.getElementById('attachment-preview').hidden);h.send('Только текст');await waitFor(()=>h.d.querySelector('#chat .acts'));assert(!JSON.stringify(h.calls[0].messages).includes('image_url'))}finally{h.close()}
 });
 
 test('new keyed footage respects the sound setting',async()=>{
@@ -123,3 +121,5 @@ test('gestures ignore controls and modal, copy the correct answer, and preserve 
 test('streaming batches rapid token updates into one frame without losing latest Markdown',()=>{
  const h=harness({chat:async()=>response('unused')});try{const pending=[];h.w.requestAnimationFrame=cb=>{pending.push(cb);return pending.length};const d=h.w.streamBubble();h.d.querySelector('#chat').append(d);h.w.streamText(d,'**один');h.w.streamText(d,'**один два**');assert.equal(pending.length,1);assert.equal(d.querySelector('.generation-text').textContent,'');pending.shift()();assert.equal(d.querySelector('.generation-text b').textContent,'один два');h.w.streamText(d,'финал');assert.equal(pending.length,1);d.remove();pending.shift()();assert.equal(d.querySelector('.generation-text b').textContent,'один два')}finally{h.close()}
 });
+
+test('release quota uses the server header without guessing a total',async()=>{const h=harness({chat:async()=>{const r=response('[говорит] Ответ');r.headers={get:k=>k.toLowerCase()==='x-melbot-remaining'?'17':null};return r}});try{assert.equal(h.d.querySelector('#quota-card').hidden,false);assert.equal(h.d.querySelector('#quota-remaining').textContent,'—');h.send('Привет');await waitFor(()=>h.d.querySelector('#quota-remaining').textContent==='17');assert.equal(h.d.querySelector('#quota-progress').hasAttribute('value'),false);assert(h.d.querySelector('#quota-used').textContent.includes('сервер не сообщил'));await waitFor(()=>h.d.getElementById('chat').textContent.includes('Ответ'))}finally{h.close()}});

@@ -28,9 +28,9 @@ async function checkForUpdates(auth){
 // Display once after this installed version is opened, without relying on the network.
 function showReleaseNotes(onClose){
  let version='';try{if(typeof N.appVersion==='function')version=N.appVersion()}catch(e){}
- if(TEST_BUILD||version!=='1.6.9'||get('seenReleaseNotes',null)==='1.6.9'){if(onClose)onClose();return}
- const d=modal('<div class="release-notes"><span class="update-icon" aria-hidden="true">✦</span><h3 id="notes-title">Что нового в 1.6.9</h3><ul><li>Обновлены дизайн чата и окна приложения.</li><li>Профиль и настройки разделены.</li><li>Добавлены реакции, жесты и движение персонажа.</li><li>Улучшены обработка сообщений, фото и проверка обновлений.</li></ul><small>Интернет-поиск появится в будущем обновлении.</small><button class="main" id="notes-close" type="button">Понятно</button></div>');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','notes-title');
- d.querySelector('#notes-close').onclick=()=>{put('seenReleaseNotes','1.6.9');d.remove();if(onClose)onClose()};
+ if(TEST_BUILD||version!=='1.7.0'||get('seenReleaseNotes',null)==='1.7.0'){if(onClose)onClose();return}
+ const d=modal('<div class="release-notes"><span class="update-icon" aria-hidden="true">✦</span><h3 id="notes-title">Что нового в 1.7.0</h3><ul><li>Настрой стиль общения в новом тесте.</li><li>Статусы показывают процесс ответа.</li><li>Доработаны жесты, настройки и анимации.</li><li>Лимит запросов отображается по данным сервера.</li></ul><small>Интернет-поиск появится в будущем обновлении.</small><button class="main" id="notes-close" type="button">Понятно</button></div>');d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','notes-title');
+ d.querySelector('#notes-close').onclick=()=>{put('seenReleaseNotes','1.7.0');d.remove();if(onClose)onClose()};
 }
 async function stretch(login,pass){const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pass),'PBKDF2',false,['deriveBits']);
 const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('melbot:'+login),iterations:200000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
