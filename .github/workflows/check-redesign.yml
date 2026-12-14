@@ -37,12 +37,9 @@ jobs:
           path: Melbot-TEST.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Transfer test APK to session branch
+      - name: Publish standalone test APK to release 1.6
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p .build-transfer
-          cp Melbot-TEST.apk .build-transfer/Melbot-test-style.apk
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add .build-transfer/Melbot-test-style.apk
-          git commit -m 'Transfer test APK [skip ci]'
-          git push origin HEAD:arena/11906337-me-bot-ai
+          cp Melbot-TEST.apk "Melbot-TEST-${GITHUB_RUN_ID}.apk"
+          gh release upload 1.6 "Melbot-TEST-${GITHUB_RUN_ID}.apk" --repo "$GITHUB_REPOSITORY"
