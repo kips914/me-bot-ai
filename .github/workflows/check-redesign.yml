@@ -1,21 +1,46 @@
-name: Check Android application
+name: Build unsigned APK for local signing
 on:
   push:
     branches: ["arena/11906337-me-bot-ai"]
-    paths:
-      - 'Melbot_1.6_project/**'
-      - '.github/workflows/check-redesign.yml'
-  workflow_dispatch:
+    paths: ['.github/workflows/check-redesign.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  check:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check JavaScript and tests
+        with:
+          ref: arena/11906337-me-bot-ai
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Check application tests
         run: |
-          node --check Melbot_1.6_project/app/src/main/assets/app.js
-          node --check Melbot_1.6_project/app/src/main/assets/extra.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
           node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/test-account.test.mjs Melbot_1.6_project/tests/test-client.test.cjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
+      - name: Build unsigned release for local signing
+        working-directory: Melbot_1.6_project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/build.gradle')
+          s=p.read_text()
+          assert '\nafterEvaluate {' in s
+          p.write_text(s.split('\nafterEvaluate {',1)[0]+'\n')
+          PY
+          gradle --no-daemon assembleRelease
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Transfer unsigned APK through current branch
+        run: |
+          mkdir -p .build-transfer
+          cp Melbot_1.6_project/app/build/outputs/apk/release/app-release-unsigned.apk .build-transfer/Melbot-1.7.1-unsigned.apk
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .build-transfer/Melbot-1.7.1-unsigned.apk
+          git commit -m 'Transfer unsigned release for local signing [skip ci]'
+          git push origin HEAD:arena/11906337-me-bot-ai

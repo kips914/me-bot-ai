@@ -73,3 +73,9 @@ button.settings-intro{text-align:left;cursor:pointer;font:inherit}.settings-intr
 .style-overlay{animation-duration:.14s}.style-sheet{animation-duration:.2s}
 .settings-card{animation:none}.p{animation-duration:.8s}
 @media (prefers-reduced-motion: reduce){#stage video,.side,.main-content #stage{transition-duration:.01ms!important}.style-overlay,.style-sheet,.p{animation-duration:.01ms!important}}
+
+/* The character is part of the conversation; reactions remain replayable with their answer. */
+.main-content #stage,.dark .main-content #stage{background:radial-gradient(ellipse at 50% 90%,#9f6ef288,transparent 62%),linear-gradient(145deg,#21182f,#36254c);border:1px solid #ab8cdd35}
+#state{left:14px;right:auto;max-width:48%;background:#21162edb;border:1px solid #d8c0ff38;border-radius:20px;padding:5px 10px;color:#fff;font-weight:700;letter-spacing:.1px}
+.reaction-replay{display:block;max-width:100%;margin:0 0 9px;padding:5px 9px;border:1px solid #a784e744;border-radius:20px;background:var(--card);color:var(--ac);font-size:11px;font-weight:700;text-align:left}
+.reaction-replay:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
