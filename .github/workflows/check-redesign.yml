@@ -1,4 +1,4 @@
-name: Build unsigned APK for local signing
+name: Verify and publish signed release
 on:
   push:
     branches: ["arena/11906337-me-bot-ai"]
@@ -6,41 +6,24 @@ on:
 permissions:
   contents: write
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: arena/11906337-me-bot-ai
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Check application tests
+      - name: Verify locally signed release
         run: |
-          npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
-          node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/test-account.test.mjs Melbot_1.6_project/tests/test-client.test.cjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
-      - name: Build unsigned release for local signing
-        working-directory: Melbot_1.6_project
+          set -euo pipefail
+          echo 'f9c7638b20064f67d84316aaabaad8f23ef31ba7b4f60e7dfeab543456e1e28e  .build-transfer/Melbot_1.6.9_release.apk' | sha256sum --check
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          info=$("$APKSIGNER" verify --verbose --print-certs .build-transfer/Melbot_1.6.9_release.apk)
+          printf '%s\n' "$info"
+          actual=$(printf '%s\n' "$info" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          test "$actual" = '16081faaf6d9ea67779ab6833e7731dd9a9eb00bf1e146ff237984318462c850'
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          "$AAPT" dump badging .build-transfer/Melbot_1.6.9_release.apk | grep -q "package: name='app.melbot' versionCode='16' versionName='1.6.9'"
+      - name: Create and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('app/build.gradle')
-          s=p.read_text()
-          assert '\nafterEvaluate {' in s
-          p.write_text(s.split('\nafterEvaluate {',1)[0]+'\n')
-          PY
-          gradle --no-daemon assembleRelease
-          test -f app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Transfer unsigned APK through current branch
-        run: |
-          mkdir -p .build-transfer
-          cp Melbot_1.6_project/app/build/outputs/apk/release/app-release-unsigned.apk .build-transfer/Melbot-1.6.9-unsigned.apk
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .build-transfer/Melbot-1.6.9-unsigned.apk
-          git commit -m 'Transfer unsigned release for local signing [skip ci]'
-          git push origin HEAD:arena/11906337-me-bot-ai
+          gh release create 1.6.9 .build-transfer/Melbot_1.6.9_release.apk --target bfec2247177c912fb736cc578dc80e1827725e5a --title 'Melbot 1.6.9' --notes 'Обновлённый интерфейс, отдельные профиль и настройки, реакции и жесты. Поиск появится в будущем обновлении. Подписано новым ключом: для перехода со старой версии может потребоваться удаление приложения.' --draft --repo "$GITHUB_REPOSITORY"
+          gh release edit 1.6.9 --draft=false --repo "$GITHUB_REPOSITORY"
