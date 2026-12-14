@@ -17,6 +17,7 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           info=$("$APKSIGNER" verify --verbose --print-certs .build-transfer/Melbot_1.6.9_release.apk) || { echo "::error::APK signature verification failed"; exit 1; }
           printf '%s\n' "$info"
+          echo "::notice::Signer output: $(printf '%s' "$info" | tr '\n' '|')"
           actual=$(printf '%s\n' "$info" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
           test "$actual" = '16081faaf6d9ea67779ab6833e7731dd9a9eb00bf1e146ff237984318462c850' || { echo "::error::Unexpected certificate fingerprint: $actual"; exit 1; }
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
