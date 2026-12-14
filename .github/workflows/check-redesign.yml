@@ -13,14 +13,15 @@ jobs:
       - name: Verify locally signed release
         run: |
           set -euo pipefail
-          echo 'f9c7638b20064f67d84316aaabaad8f23ef31ba7b4f60e7dfeab543456e1e28e  .build-transfer/Melbot_1.6.9_release.apk' | sha256sum --check
+          echo 'f9c7638b20064f67d84316aaabaad8f23ef31ba7b4f60e7dfeab543456e1e28e  .build-transfer/Melbot_1.6.9_release.apk' | sha256sum --check || { echo '::error::APK hash mismatch'; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          info=$("$APKSIGNER" verify --verbose --print-certs .build-transfer/Melbot_1.6.9_release.apk)
+          info=$("$APKSIGNER" verify --verbose --print-certs .build-transfer/Melbot_1.6.9_release.apk) || { echo "::error::APK signature verification failed"; exit 1; }
           printf '%s\n' "$info"
           actual=$(printf '%s\n' "$info" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          test "$actual" = '16081faaf6d9ea67779ab6833e7731dd9a9eb00bf1e146ff237984318462c850'
+          test "$actual" = '16081faaf6d9ea67779ab6833e7731dd9a9eb00bf1e146ff237984318462c850' || { echo "::error::Unexpected certificate fingerprint: $actual"; exit 1; }
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
-          "$AAPT" dump badging .build-transfer/Melbot_1.6.9_release.apk | grep -q "package: name='app.melbot' versionCode='16' versionName='1.6.9'"
+          "$AAPT" dump badging .build-transfer/Melbot_1.6.9_release.apk > "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='app.melbot' versionCode='16' versionName='1.6.9'" "$RUNNER_TEMP/badging.txt" || { echo '::error::APK package or version mismatch'; exit 1; }
       - name: Create and publish release
         env:
           GH_TOKEN: ${{ github.token }}
