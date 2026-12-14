@@ -37,6 +37,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".test"
+            if (hasReleaseKey) signingConfig signingConfigs.release
         }
         release {
             if (hasReleaseKey) signingConfig signingConfigs.release
@@ -48,11 +49,25 @@ android {
     }
 }
 
+// All distributable APKs must use the owner's established signing certificate.
+def requiredCertificateSha256 = 'c8a1a670518090701645fcbdc4cd02b75355df62e3bd832d69129c83ca827e2c'
 afterEvaluate {
-    tasks.named('preReleaseBuild').configure {
-        doFirst {
-            if (!hasReleaseKey || !file(releaseKey.path).isFile()) {
-                throw new GradleException('Для release-сборки укажите существующее хранилище ключей и все MELBOT_KEY* переменные окружения. Не добавляйте ключ и пароли в репозиторий.')
+    ['preReleaseBuild', 'preDebugBuild'].each { taskName ->
+        tasks.named(taskName).configure {
+            doFirst {
+                if (!hasReleaseKey || !file(releaseKey.path).isFile()) {
+                    throw new GradleException('Укажите ключ владельца через MELBOT_KEY*; автоматическая подпись отладочным ключом запрещена.')
+                }
+                try {
+                    def store = java.security.KeyStore.getInstance('JKS')
+                    file(releaseKey.path).withInputStream { store.load(it, releaseKey.storePassword.toCharArray()) }
+                    def certificate = store.getCertificate(releaseKey.alias)
+                    if (certificate == null || !store.isKeyEntry(releaseKey.alias)) throw new IllegalStateException('Signing key unavailable')
+                    def digest = java.security.MessageDigest.getInstance('SHA-256').digest(certificate.getEncoded()).collect { String.format('%02x', it & 0xff) }.join()
+                    if (digest != requiredCertificateSha256) throw new IllegalStateException('Wrong signing certificate')
+                } catch (Exception ignored) {
+                    throw new GradleException('Не удалось проверить ключ владельца или отпечаток сертификата не совпадает.')
+                }
             }
         }
     }
