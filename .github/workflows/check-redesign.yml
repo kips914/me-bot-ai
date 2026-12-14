@@ -27,5 +27,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create 1.6.9 .build-transfer/Melbot_1.6.9_release.apk --target bfec2247177c912fb736cc578dc80e1827725e5a --title 'Melbot 1.6.9' --notes 'Обновлённый интерфейс, отдельные профиль и настройки, реакции и жесты. Поиск появится в будущем обновлении. Подписано новым ключом: для перехода со старой версии может потребоваться удаление приложения.' --draft --repo "$GITHUB_REPOSITORY"
-          gh release edit 1.6.9 --draft=false --repo "$GITHUB_REPOSITORY"
+          result=$(gh release create 1.6.9 .build-transfer/Melbot_1.6.9_release.apk --target bfec2247177c912fb736cc578dc80e1827725e5a --title 'Melbot 1.6.9' --notes 'Обновлённый интерфейс, отдельные профиль и настройки, реакции и жесты. Поиск появится в будущем обновлении. Подписано новым ключом: для перехода со старой версии может потребоваться удаление приложения.' --draft --repo "$GITHUB_REPOSITORY" 2>&1) || { echo "::error::Release creation failed: $result"; exit 1; }
+          result=$(gh release edit 1.6.9 --draft=false --repo "$GITHUB_REPOSITORY" 2>&1) || { echo "::error::Release publication failed: $result"; exit 1; }
