@@ -65,3 +65,11 @@ button.settings-intro{text-align:left;cursor:pointer;font:inherit}.settings-intr
 @keyframes style-enter{from{opacity:.4;transform:translateY(35px)}to{opacity:1;transform:translateY(0)}}@keyframes style-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: no-preference){.settings-intro,.settings-card,.close-side,.acts button,#send,#chips button{transition:transform .2s,box-shadow .2s}.settings-card{animation:rise .35s both}.acts button:active,#send:active,#chips button:active,.close-side:active{transform:scale(.94)}}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Keep transitions responsive and leave the video compositor unburdened. */
+#stage video{filter:none;animation:none;transition:opacity .18s ease;-webkit-mask-image:linear-gradient(#000 86%,transparent)}
+.side{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.main-content #stage{transition:height .22s cubic-bezier(.2,.8,.2,1)}
+.style-overlay{animation-duration:.14s}.style-sheet{animation-duration:.2s}
+.settings-card{animation:none}.p{animation-duration:.8s}
+@media (prefers-reduced-motion: reduce){#stage video,.side,.main-content #stage{transition-duration:.01ms!important}.style-overlay,.style-sheet,.p{animation-duration:.01ms!important}}

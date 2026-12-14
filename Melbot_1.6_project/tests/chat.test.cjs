@@ -119,3 +119,7 @@ test('gestures ignore controls and modal, copy the correct answer, and preserve 
  const answer=h.d.querySelectorAll('#chat .m')[1];swipe(answer,100,200,130,5);assert.equal(copied,'Нужный ответ');copied='';swipe(answer,100,200,20,130);assert.equal(copied,'');swipe(h.d.querySelector('#q'),2,200,130,3);assert(!h.d.querySelector('#hist').classList.contains('on'));swipe(h.d.querySelector('.main-content'),2,200,130,3);assert(h.d.querySelector('#hist').classList.contains('on'));h.w.side('set');h.d.querySelector('#open-style').click();swipe(h.d.querySelector('#style-title'),3,100,150,0);assert(h.d.querySelector('#set').classList.contains('on'));assert.equal(h.d.querySelector('#style-dialog').hidden,false);
  }finally{h.close()}
 });
+
+test('streaming batches rapid token updates into one frame without losing latest Markdown',()=>{
+ const h=harness({chat:async()=>response('unused')});try{const pending=[];h.w.requestAnimationFrame=cb=>{pending.push(cb);return pending.length};const d=h.w.streamBubble();h.d.querySelector('#chat').append(d);h.w.streamText(d,'**один');h.w.streamText(d,'**один два**');assert.equal(pending.length,1);assert.equal(d.querySelector('.generation-text').textContent,'');pending.shift()();assert.equal(d.querySelector('.generation-text b').textContent,'один два');h.w.streamText(d,'финал');assert.equal(pending.length,1);d.remove();pending.shift()();assert.equal(d.querySelector('.generation-text b').textContent,'один два')}finally{h.close()}
+});
