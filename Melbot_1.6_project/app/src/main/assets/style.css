@@ -166,3 +166,26 @@ body.test-build .m{animation:none}
 body.test-build #set .settings-group[open]>*:not(summary){animation:section-enter .16s ease-out both}
 @keyframes section-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){body.test-build .side,body.test-build .side.on{transition:none}body.test-build #set .settings-group[open]>*:not(summary){animation:none}}
+
+/* TEST: keep sliding pages opaque and their contents at their natural height. */
+body.test-build.liquid-glass .side,
+.dark body.test-build.liquid-glass .side{background:var(--bg)}
+body.test-build .side{
+  background:var(--bg);
+  opacity:1;
+  pointer-events:none;
+  visibility:hidden;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s linear .24s;
+}
+body.test-build .side.on{
+  z-index:5;
+  pointer-events:auto;
+  visibility:visible;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s;
+}
+body.test-build #set > *,body.test-build #account > *,body.test-build #hist > *{flex-shrink:0}
+body.test-build #set .settings-group[open]>*:not(summary){animation:none}
+/* Resizing a video while laying out the chat every frame causes visible stutter. */
+body.test-build .main-content #stage{transition:none}
+@media(prefers-reduced-motion:reduce){body.test-build .side,body.test-build .side.on{transition:none}}
+body.test-build #hist.on,body.test-build #set.on,body.test-build #account.on{z-index:5}
