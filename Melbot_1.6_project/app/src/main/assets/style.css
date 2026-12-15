@@ -157,3 +157,12 @@ body.test-build nav{height:48px;justify-content:space-around;gap:0;padding-top:3
 body.test-build nav button{border-radius:20px;min-width:70px}
 body.test-build nav .nav-active{background:var(--card)}
 @media(max-height:700px){body.test-build nav{height:37px;padding:0}body.test-build .composer .search-control{padding:0}}
+
+/* Short, compositor-friendly TEST transitions; no blur on sliding full-screen panels. */
+body.test-build .side{visibility:hidden;opacity:0;transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility 0s linear .22s}
+body.test-build .side.on{visibility:visible;opacity:1;transition:transform .22s cubic-bezier(.2,.75,.25,1),opacity .18s ease,visibility 0s}
+body.test-build.liquid-glass .side{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.test-build .m{animation:none}
+body.test-build #set .settings-group[open]>*:not(summary){animation:section-enter .16s ease-out both}
+@keyframes section-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){body.test-build .side,body.test-build .side.on{transition:none}body.test-build #set .settings-group[open]>*:not(summary){animation:none}}
