@@ -97,3 +97,35 @@ body.test-build.liquid-glass .composer,body.test-build.liquid-glass #chips butto
 .dark body.test-build.liquid-glass .composer,.dark body.test-build.liquid-glass #chips button,.dark body.test-build.liquid-glass .m:not(.u),.dark body.test-build.liquid-glass .settings-card,.dark body.test-build.liquid-glass .profile-card{background:rgba(30,27,43,var(--glass-alpha));border-color:#ffffff29;box-shadow:inset 0 1px 2px #ffffff19,0 8px 26px #0003}
 /* Apply blur only to the input dock and side panels, not every moving message/video. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.test-build.liquid-glass .composer,body.test-build.liquid-glass .side{-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur))}body.test-build.liquid-glass .side{background:rgba(246,244,251,.92)}.dark body.test-build.liquid-glass .side{background:rgba(17,16,26,.94)}}
+
+/* TEST 1.7.5: cool, editorial palette; hero footage first, compact suggestion rail. */
+body.test-build{--bg:#eef3f8;--surface:#fff;--card:#e4ecf4;--fg:#15253a;--dim:#63758a;--ac:#1268c9;--ac2:#6fb6ef;--line:#cfdeeb;--shadow:0 12px 35px #274c7420}
+.dark body.test-build{--bg:#0a1019;--surface:#192535;--card:#223448;--fg:#f3f8ff;--dim:#a4b7ca;--ac:#75c5ff;--ac2:#51def2;--line:#344b60;--shadow:0 12px 35px #0005}
+body.test-build.liquid-glass{background:radial-gradient(ellipse at 12% 15%,rgba(127,184,244,var(--glass-glow-light)),transparent 48%),radial-gradient(ellipse at 95% 75%,rgba(119,211,225,var(--glass-glow-pink)),transparent 45%),var(--bg)}
+.dark body.test-build.liquid-glass{background:radial-gradient(ellipse at 12% 15%,rgba(36,103,189,var(--glass-glow-dark)),transparent 48%),radial-gradient(ellipse at 95% 75%,rgba(31,174,182,var(--glass-glow-dark-pink)),transparent 45%),var(--bg)}
+body.test-build .topbar{height:58px;border:0;margin:0 18px;padding:6px 0}
+body.test-build .brand b{font-size:24px;font-weight:850;letter-spacing:-1.2px}
+body.test-build .brand-spark{color:var(--ac)}
+body.test-build .main-content{padding:6px 16px 0}
+body.test-build .main-content #stage, .dark body.test-build .main-content #stage{height:clamp(145px,25vh,235px);border-radius:28px;border:1px solid #ffffff22;background:radial-gradient(ellipse at 50% 95%,#167bb68c,transparent 62%),linear-gradient(145deg,#102b48,#0b1727);box-shadow:0 12px 28px #183d632a}
+body.test-build.chat-empty .main-content #stage:not(.min){height:clamp(180px,32vh,300px)}
+body.test-build .main-content #stage.min,body.test-build.chat-empty .main-content #stage.min{height:65px}
+body.test-build #stage video{height:112%;max-width:90%}
+body.test-build .stage-label{background:#eaf6ff20;border:1px solid #eaf6ff3d;color:#e3f4ff;letter-spacing:1px}
+body.test-build .stage-orbit{border-color:#8ed7ff33}
+body.test-build #state,body.test-build .stage-hint{background:#152a3cba;color:#f3fbff;border:1px solid #d3efff44}
+body.test-build .chat-area{margin-top:8px}
+body.test-build .empty-chat{text-align:left;margin:auto 0 7px}
+body.test-build .empty-chat b{font-size:clamp(21px,5.8vw,27px);line-height:1.08;letter-spacing:-.9px}
+body.test-build .empty-chat p{margin-top:4px;font-size:12px;color:var(--dim)}
+body.test-build #chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;padding:2px 1px 10px}
+body.test-build #chips button{scroll-snap-align:start;flex:0 0 145px;min-height:55px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;padding:9px 11px;border-radius:18px;border:1px solid var(--line);font-size:12px;font-weight:700;line-height:1.2}
+body.test-build #chips button span{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:12px;background:var(--card);font-size:20px;color:var(--ac)}
+body.test-build .composer{border-radius:23px}
+body.test-build #send{width:38px;height:36px;background:linear-gradient(135deg,#328de5,#0756ad);color:#fff;border-radius:12px;box-shadow:0 5px 14px #1268c940}
+body.test-build .m.u{background:linear-gradient(135deg,#247fd6,#0f5cae)}
+body.test-build .profile-avatar,body.test-build .glass-settings-heading>span:last-child{background:linear-gradient(145deg,#44b6de,#1966c5)}
+body.test-build .glass-settings-heading>span:last-child{box-shadow:inset 0 1px 2px #fff9,0 6px 18px #2d8ac950}
+body.test-build.liquid-glass .composer,body.test-build.liquid-glass #chips button,body.test-build.liquid-glass .m:not(.u),body.test-build.liquid-glass .settings-card,body.test-build.liquid-glass .profile-card{box-shadow:inset 0 1px 2px #fff9,0 8px 26px #375e7b18}
+.dark body.test-build.liquid-glass .composer,.dark body.test-build.liquid-glass #chips button,.dark body.test-build.liquid-glass .m:not(.u),.dark body.test-build.liquid-glass .settings-card,.dark body.test-build.liquid-glass .profile-card{background:rgba(22,35,49,var(--glass-alpha));box-shadow:inset 0 1px 2px #ffffff19,0 8px 26px #0003}
+@media(max-height:700px){body.test-build.chat-empty .main-content #stage:not(.min){height:clamp(130px,25vh,170px)}body.test-build .main-content #stage:not(.min){height:clamp(110px,21vh,155px)}body.test-build .empty-chat b{font-size:20px}body.test-build #chips button{min-height:46px;padding:6px 9px}}
