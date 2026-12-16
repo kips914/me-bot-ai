@@ -44,9 +44,9 @@ test('chat swipe recalls text without deleting history or overwriting drafts',as
 test('TEST progression unlocks cosmetics and recovers only after ten successful replies',async()=>{
  const h=harness({initialGrowth:{total:9,lastVisit:Date.now()-4*86400000,sad:false,recovery:0,cosmetic:'classic'}});try{
  await wait(()=>h.d.querySelector('#test-usage').textContent.includes('25/25'));
- assert(h.d.querySelector('#growth-info').textContent.includes('грустит: 0/10'));
+ assert(h.d.querySelector('#growth-info').textContent.includes('грустит: 0/10'));assert.equal(h.d.querySelector('#level-title').textContent,'Уровень 1');assert.equal(h.d.querySelector('#level-progress').value,9);assert.equal(h.d.querySelector('#level-note').textContent,'Грустит · восстановление 0/10');
  for(let i=0;i<10;i++){h.d.querySelector('#q').value='Привет '+i;h.d.querySelector('#send').click();await wait(()=>JSON.parse(h.w.localStorage.getItem('testGrowth')).total===10+i)}
- const growth=JSON.parse(h.w.localStorage.getItem('testGrowth'));assert.equal(growth.total,19);assert.equal(growth.sad,false);assert.equal(growth.recovery,0);assert(h.d.querySelector('#growth-info').textContent.includes('Уровень 2'));assert.equal(h.d.querySelector('#growth-theme option[value="violet"]').disabled,false);assert.equal(h.d.querySelector('#growth-theme option[value="sunset"]').disabled,true);
+ const growth=JSON.parse(h.w.localStorage.getItem('testGrowth'));assert.equal(h.d.querySelector('#level-title').textContent,'Уровень 2');assert.equal(h.d.querySelector('#level-progress').value,9);assert.equal(h.d.querySelector('#level-count').textContent,'9 / 10');assert.equal(growth.total,19);assert.equal(growth.sad,false);assert.equal(growth.recovery,0);assert(h.d.querySelector('#growth-info').textContent.includes('Уровень 2'));assert.equal(h.d.querySelector('#growth-theme option[value="violet"]').disabled,false);assert.equal(h.d.querySelector('#growth-theme option[value="sunset"]').disabled,true);
  }finally{h.close()}
 });
 
