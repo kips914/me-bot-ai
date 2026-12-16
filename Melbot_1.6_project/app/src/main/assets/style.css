@@ -189,3 +189,18 @@ body.test-build #set .settings-group[open]>*:not(summary){animation:none}
 body.test-build .main-content #stage{transition:none}
 @media(prefers-reduced-motion:reduce){body.test-build .side,body.test-build .side.on{transition:none}}
 body.test-build #hist.on,body.test-build #set.on,body.test-build #account.on{z-index:5}
+
+/* TEST visual refresh inspired by the supplied reference. */
+body.test-build{--bg:#f3f1fa;--surface:#fff;--card:#ebe8f6;--fg:#181527;--dim:#716c83;--ac:#6424de;--ac2:#a984fa;--line:#e0dcef;--shadow:0 10px 30px #3e286e19}
+.dark body.test-build{--bg:#151221;--surface:#242033;--card:#312a43;--fg:#f9f6ff;--dim:#b6acc8;--ac:#bf9cff;--ac2:#9f72f6;--line:#423952;--shadow:0 10px 30px #0004}
+body.test-build .main-content #stage,.dark body.test-build .main-content #stage{background:radial-gradient(ellipse at 50% 95%,#8552bf88,transparent 62%),linear-gradient(145deg,#29173f,#130e21)}
+body.test-build .m.u,body.test-build #send,body.test-build .profile-avatar,body.test-build .glass-settings-heading>span:last-child{background:linear-gradient(135deg,#864af4,#5815d9)}
+body.test-build[data-cosmetic="violet"] .main-content #stage{background:radial-gradient(ellipse at 50% 90%,#c45dff,transparent 65%),#211030}
+body.test-build[data-cosmetic="sunset"] .main-content #stage{background:radial-gradient(ellipse at 50% 90%,#ff995d,transparent 65%),#40203b}
+body.test-build #growth-card{display:flex}
+body.test-build #growth-card[hidden]{display:none}
+body.test-build .brand b{font-size:22px;font-weight:800}
+body.test-build .topbar .brand-spark{font-weight:900;color:var(--ac)}
+body.test-build nav button{min-width:0;flex:1}
+body.test-build .primary-button{background:linear-gradient(135deg,#8547ef,#5d20d1)}
+body.test-build .settings-group-icon{color:var(--ac)}

@@ -1,4 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
-    <application android:label="Мелбот TEST" tools:replace="android:label" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+ <application android:label="Мелбот TEST" tools:replace="android:label">
+  <activity android:name=".WidgetActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" android:windowSoftInputMode="adjustResize"/>
+  <receiver android:name=".Reminder" android:exported="false"/>
+  <receiver android:name=".ReminderBoot" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
+  <receiver android:name=".Widgets$Small" android:exported="true" android:label="Melbot · маленький"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small"/></receiver>
+  <receiver android:name=".Widgets$Medium" android:exported="true" android:label="Melbot · средний"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium"/></receiver>
+  <receiver android:name=".Widgets$Wide" android:exported="true" android:label="Melbot · широкий"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_wide"/></receiver>
+  <receiver android:name=".Widgets$Tall" android:exported="true" android:label="Melbot · высокий"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tall"/></receiver>
+  <receiver android:name=".Widgets$Large" android:exported="true" android:label="Melbot · большой"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large"/></receiver>
+ </application>
 </manifest>

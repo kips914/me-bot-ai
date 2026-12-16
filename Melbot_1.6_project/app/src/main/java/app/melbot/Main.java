@@ -10,6 +10,11 @@ public class Main extends Activity{
   setContentView(w);w.loadUrl("file:///android_asset/index.html");}
  class J{
   @JavascriptInterface public boolean isTest(){return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;}
+  private boolean testBuild(){return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;}
+  private void reminder(String action,boolean enabled){if(!testBuild())return;try{Intent i=new Intent();i.setClassName(getPackageName(),"app.melbot.Reminder");i.setAction(action);i.putExtra("enabled",enabled);sendBroadcast(i);}catch(Exception ignored){}}
+  @JavascriptInterface public boolean remindersEnabled(){return testBuild()&&getSharedPreferences("reminders",0).getBoolean("enabled",false);}
+  @JavascriptInterface public void reminderVisit(){reminder("melbot.visit",false);}
+  @JavascriptInterface public void setReminders(boolean enabled){if(!testBuild())return;reminder("melbot.setting",enabled);if(enabled&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},19));}
   @JavascriptInterface public boolean dark(){return (getResources().getConfiguration().uiMode&48)==32;}
   @JavascriptInterface public String appVersion(){try{String v=getPackageManager().getPackageInfo(getPackageName(),0).versionName;return v==null?"":v;}catch(Exception e){return "";}}
   @JavascriptInterface public void bar(final String c){runOnUiThread(new Runnable(){public void run(){int x=android.graphics.Color.parseColor(c);getWindow().setStatusBarColor(x);getWindow().setNavigationBarColor(x);getWindow().getDecorView().setSystemUiVisibility(c.equals("#ffffff")?8192|16:0);}});}
