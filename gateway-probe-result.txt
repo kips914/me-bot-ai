@@ -1,5 +1,12 @@
-health: HTTP 200; type=application/json; CORS=*
-CORS preflight: HTTP 204; type=; CORS=*
-test session: HTTP 503; type=application/json; CORS=absent
-registration: HTTP 503; type=application/json; CORS=absent
-Authenticated probes skipped: no test account token
+/test/session: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
+/register: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
+/login: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
+/chat: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
+/search: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
+/feedback: HTTP 503; type=application/json; CORS=absent
+  response keys: error,message,retry_after; markers: 
