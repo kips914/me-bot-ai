@@ -1,6 +1,8 @@
 name: Temporary gateway integration probe
 on:
-  workflow_dispatch:
+  push:
+    branches: ["arena/11906337-me-bot-ai"]
+    paths: [".github/workflows/gateway-probe.yml"]
 permissions:
   contents: write
 jobs:
