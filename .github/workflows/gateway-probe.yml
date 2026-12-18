@@ -35,22 +35,10 @@ jobs:
               except Exception: j={}
               return status,j,body
           try:
-              record('health',call('/health'))
-              record('CORS preflight',call('/chat',method='OPTIONS'))
-              status,j,_=record('test session',call('/test/session',{})); session=j.get('session') or j.get('token')
-              if status==200 and session:
-                  record('test usage',call('/test/usage?session='+session))
-                  st,j,body=record('test chat',call('/test/chat',{'session':session,'messages':[{'role':'user','content':'Сколько будет 2 плюс 2?'}]}))
-                  results.append('test chat stream: '+str('data:' in body)+'; has delta: '+str('delta' in body))
-              login='check_'+secrets.token_hex(5); h=secrets.token_hex(32)
-              status,j,_=record('registration',call('/register',{'login':login,'hash':h})); token=j.get('token')
-              if status==200 and token:
-                  record('login',call('/login',{'login':login,'hash':h}))
-                  st,j,body=record('chat',call('/chat',{'token':token,'messages':[{'role':'user','content':'Сколько будет 2 плюс 2?'}]}))
-                  results.append('chat stream: '+str('data:' in body)+'; has delta: '+str('delta' in body)+'; has DONE: '+str('[DONE]' in body))
-                  record('search',call('/search',{'token':token,'query':'история Осло'}))
-                  record('feedback',call('/feedback',{'token':token,'type':'vote','v':1,'q':'2+2','a':'4'}))
-              else: results.append('Authenticated probes skipped: no test account token')
+              for path, data in [('/test/session',{}),('/register',{'login':'','hash':''}),('/login',{'login':'','hash':''}),('/chat',{'token':'','messages':[]}),('/search',{'token':'','query':'test'}),('/feedback',{'token':'','type':'vote','v':1})]:
+                  st,j,body=record(path,call(path,data))
+                  text=json.dumps(j,ensure_ascii=True).lower()
+                  results.append('  response keys: '+','.join(sorted(j.keys()))+'; markers: '+','.join(x for x in ['secret','upstream','gateway','worker','configuration','unauthorized','unavailable','timeout','forbidden'] if x in text))
           except Exception as e: results.append('Diagnostic error: '+type(e).__name__)
           open('gateway-probe-result.txt','w').write('\n'.join(results)+'\n')
           PY
