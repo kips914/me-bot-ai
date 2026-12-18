@@ -1,0 +1,61 @@
+name: Temporary gateway integration probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/11906337-me-bot-ai
+      - name: Test gateway with separate disposable account
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, json, secrets
+          base='https://melbot-layero-gateway-1-cli.layero.app'
+          results=[]
+          def call(path, data=None, method=None):
+              headers={'Content-Type':'application/json','Origin':'null'}
+              if method=='OPTIONS': headers.update({'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'})
+              req=urllib.request.Request(base+path, data=None if data is None else json.dumps(data).encode(), headers=headers,method=method or ('POST' if data is not None else 'GET'))
+              try:
+                  with urllib.request.urlopen(req,timeout=80) as r: return r.status,dict(r.headers),r.read(262144).decode('utf8','replace')
+              except urllib.error.HTTPError as e: return e.code,dict(e.headers),e.read(4096).decode('utf8','replace')
+              except Exception as e: return 0,{},type(e).__name__
+          def record(name,result):
+              status,headers,body=result
+              ct=next((v for k,v in headers.items() if k.lower()=='content-type'),'').split(';')[0]
+              cors=next((v for k,v in headers.items() if k.lower()=='access-control-allow-origin'),'absent')
+              results.append(f'{name}: HTTP {status}; type={ct}; CORS={cors}')
+              try: j=json.loads(body)
+              except Exception: j={}
+              return status,j,body
+          try:
+              record('health',call('/health'))
+              record('CORS preflight',call('/chat',method='OPTIONS'))
+              status,j,_=record('test session',call('/test/session',{})); session=j.get('session') or j.get('token')
+              if status==200 and session:
+                  record('test usage',call('/test/usage?session='+session))
+                  st,j,body=record('test chat',call('/test/chat',{'session':session,'messages':[{'role':'user','content':'Сколько будет 2 плюс 2?'}]}))
+                  results.append('test chat stream: '+str('data:' in body)+'; has delta: '+str('delta' in body))
+              login='check_'+secrets.token_hex(5); h=secrets.token_hex(32)
+              status,j,_=record('registration',call('/register',{'login':login,'hash':h})); token=j.get('token')
+              if status==200 and token:
+                  record('login',call('/login',{'login':login,'hash':h}))
+                  st,j,body=record('chat',call('/chat',{'token':token,'messages':[{'role':'user','content':'Сколько будет 2 плюс 2?'}]}))
+                  results.append('chat stream: '+str('data:' in body)+'; has delta: '+str('delta' in body)+'; has DONE: '+str('[DONE]' in body))
+                  record('search',call('/search',{'token':token,'query':'история Осло'}))
+                  record('feedback',call('/feedback',{'token':token,'type':'vote','v':1,'q':'2+2','a':'4'}))
+              else: results.append('Authenticated probes skipped: no test account token')
+          except Exception as e: results.append('Diagnostic error: '+type(e).__name__)
+          open('gateway-probe-result.txt','w').write('\n'.join(results)+'\n')
+          PY
+      - name: Return sanitized status report
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add gateway-probe-result.txt
+          git commit -m 'Temporary sanitized gateway probe results [skip ci]'
+          git push origin HEAD:arena/11906337-me-bot-ai

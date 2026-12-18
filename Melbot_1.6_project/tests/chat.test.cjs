@@ -17,7 +17,7 @@ function harness({models=[model('example/text:free')],chat,search}){
     w.TextDecoder=TextDecoder;w.localStorage.setItem('auth',JSON.stringify({token:'t',login:'test'}));
     w.N={dark:()=>false,bar(){},copy(){},say(){},voice(){},openLink(){}};
     w.HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new w.Event('playing'));return Promise.resolve()};w.HTMLMediaElement.prototype.pause=function(){};
-    w.fetch=async(url,opts)=>{if(url.includes('/models'))return {ok:true,json:async()=>({data:models})};if(url.endsWith('/search')&&search)return search(JSON.parse(opts.body),opts);if(url.endsWith('/chat')){const body=JSON.parse(opts.body);calls.push(body);return chat(body,calls.length,opts)}throw Error('Unexpected request: '+url)};
+    w.fetch=async(url,opts)=>{assert.equal(new URL(url).origin,'https://melbot-layero-gateway-1-cli.layero.app');if(url.includes('/models'))return {ok:true,json:async()=>({data:models})};if(url.endsWith('/search')&&search)return search(JSON.parse(opts.body),opts);if(url.endsWith('/chat')){const body=JSON.parse(opts.body);calls.push(body);return chat(body,calls.length,opts)}throw Error('Unexpected request: '+url)};
   }});
   const w=dom.window,d=w.document;
   return {w,d,calls,errors,send(text){d.getElementById('q').value=text;d.getElementById('send').click()},close(){w.close()}};
