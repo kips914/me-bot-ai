@@ -1,88 +1,21 @@
-name: Build TEST for local owner signing
+name: Check Android application
 on:
   push:
     branches: ["arena/11906337-me-bot-ai"]
-    paths: ['.github/workflows/check-redesign.yml']
+    paths:
+      - 'Melbot_1.6_project/**'
+      - '.github/workflows/check-redesign.yml'
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: arena/11906337-me-bot-ai
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Run client tests
+      - name: Check JavaScript and tests
         run: |
+          node --check Melbot_1.6_project/app/src/main/assets/app.js
+          node --check Melbot_1.6_project/app/src/main/assets/extra.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
           node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/test-account.test.mjs Melbot_1.6_project/tests/test-client.test.cjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
-      - name: Probe gateway with disposable test data
-        run: |
-          python3 - <<'PY'
-          import urllib.request,urllib.error,json,secrets
-          base='https://melbot-layero-gateway-1-cli.layero.app'
-          def call(path,body=None,method=None,origin=False):
-              headers={'Content-Type':'application/json'}
-              if origin: headers['Origin']='null'
-              if method=='OPTIONS': headers.update({'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'})
-              req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers,method=method or ('POST' if body is not None else 'GET'))
-              try:
-                  with urllib.request.urlopen(req,timeout=100) as r: return r.status,dict(r.headers),r.read(300000).decode('utf-8','replace')
-              except urllib.error.HTTPError as e: return e.code,dict(e.headers),e.read(10000).decode('utf-8','replace')
-              except Exception as e: return 0,{},type(e).__name__
-          def info(name,result):
-              status,headers,body=result
-              print(name,'HTTP',status,'type',headers.get('Content-Type',headers.get('content-type','unknown')).split(';')[0],flush=True)
-              return status,body
-          try:
-              result=call('/test/session',{},origin=True);status,body=info('anonymous session',result);session=None
-              if status==200:
-                  j=json.loads(body);session=j.get('session') or j.get('token')
-              if session:
-                  status,body=info('test usage',call('/test/usage?session='+session,origin=True))
-                  status,body=info('test chat',call('/test/chat',{'session':session,'messages':[{'role':'user','content':'Сколько будет два плюс два?'}]},origin=True))
-                  print('test chat format:', 'SSE' if 'data:' in body else 'JSON or other', 'delta:', 'delta' in body,flush=True)
-                  status,body=info('test search',call('/test/search',{'session':session,'query':'история Осло'},origin=True))
-              else: print('anonymous routes skipped: no session',flush=True)
-              status,body=info('CORS preflight',call('/test/chat',method='OPTIONS',origin=True))
-              login='check_'+secrets.token_hex(5);hashvalue=secrets.token_hex(32)
-              status,body=info('registration',call('/register',{'login':login,'hash':hashvalue},origin=True));token=None
-              if status==200:
-                  j=json.loads(body);token=j.get('token')
-                  info('login',call('/login',{'login':login,'hash':hashvalue},origin=True))
-              if token:
-                  info('authenticated search',call('/search',{'token':token,'query':'история Осло'},origin=True))
-                  info('feedback',call('/feedback',{'token':token,'type':'vote','v':1,'q':'2+2','a':'4'},origin=True))
-              else: print('authenticated tests skipped: no test account',flush=True)
-          except Exception as e: print('diagnostic error',type(e).__name__,flush=True)
-          PY
-      - name: Assemble unsigned TEST intermediate for local signing
-        working-directory: Melbot_1.6_project
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('app/build.gradle')
-          s=p.read_text()
-          assert '\nafterEvaluate {' in s
-          s=s.split('\nafterEvaluate {',1)[0]+'\n'
-          s=s.replace('if (hasReleaseKey) signingConfig signingConfigs.release','signingConfig null')
-          p.write_text(s)
-          PY
-          gradle --no-daemon assembleDebug
-          test -f app/build/outputs/apk/debug/app-debug-unsigned.apk
-      - name: Transfer unsigned intermediate on current branch
-        run: |
-          mkdir -p .build-transfer
-          cp Melbot_1.6_project/app/build/outputs/apk/debug/app-debug-unsigned.apk .build-transfer/Melbot-1.7.5-gateway-unsigned.apk
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .build-transfer/Melbot-1.7.5-gateway-unsigned.apk
-          git commit -m 'Transfer unsigned TEST intermediate [skip ci]'
-          git push origin HEAD:arena/11906337-me-bot-ai
