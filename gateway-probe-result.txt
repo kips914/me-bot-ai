@@ -1,0 +1,5 @@
+health: HTTP 200; type=application/json; CORS=*
+CORS preflight: HTTP 204; type=; CORS=*
+test session: HTTP 503; type=application/json; CORS=absent
+registration: HTTP 503; type=application/json; CORS=absent
+Authenticated probes skipped: no test account token
