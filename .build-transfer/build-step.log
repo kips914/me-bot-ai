@@ -1,0 +1,93 @@
++ python3 -
++ gradle --no-daemon assembleDebug
+
+Welcome to Gradle 8.9!
+
+Here are the highlights of this release:
+ - Enhanced Error and Warning Messages
+ - IDE Integration Improvements
+ - Daemon JVM Information
+
+For more details see https://docs.gradle.org/8.9/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:javaPreCompileDebug
+> Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:processDebugManifestForPackage
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:checkDebugDuplicateClasses
+> Task :app:desugarDebugFileDependencies
+> Task :app:processDebugResources
+> Task :app:compressDebugAssets
+> Task :app:mergeExtDexDebug
+> Task :app:mergeDebugJavaResource
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797708159388.json
+
+BUILD SUCCESSFUL in 24s
+30 actionable tasks: 30 executed
++ APK=app/build/outputs/apk/debug/app-debug-unsigned.apk
++ test -f app/build/outputs/apk/debug/app-debug-unsigned.apk
+++ find /usr/local/lib/android/sdk/build-tools -name aapt -type f
+++ sort -V
+++ tail -n 1
++ AAPT=/usr/local/lib/android/sdk/build-tools/37.0.0/aapt
+++ /usr/local/lib/android/sdk/build-tools/37.0.0/aapt dump badging app/build/outputs/apk/debug/app-debug-unsigned.apk
++ BADGING=$'package: name=\'app.melbot.test\' versionCode=\'30\' versionName=\'1.7.6\' platformBuildVersionName=\'15\' platformBuildVersionCode=\'35\' compileSdkVersion=\'35\' compileSdkVersionCodename=\'15\'\nsdkVersion:\'24\'\ntargetSdkVersion:\'35\'\nuses-permission: name=\'android.permission.POST_NOTIFICATIONS\'\nuses-permission: name=\'android.permission.RECEIVE_BOOT_COMPLETED\'\nuses-permission: name=\'android.permission.INTERNET\'\napplication-label:\'Мелбот TEST\'\napplication-icon-160:\'res/drawable-nodpi-v4/ic.png\'\napplication-icon-65535:\'res/drawable-nodpi-v4/ic.png\'\napplication: label=\'Мелбот TEST\' icon=\'res/drawable-nodpi-v4/ic.png\'\napplication-debuggable\nlaunchable-activity: name=\'app.melbot.Main\'  label=\'\' icon=\'\'\nfeature-group: label=\'\'\n  uses-feature: name=\'android.hardware.faketouch\'\n  uses-implied-feature: name=\'android.hardware.faketouch\' reason=\'default feature for all apps\'\nprovides-component:\'app-widget\'\nmain\nother-activities\nother-receivers\nsupports-screens: \'small\' \'normal\' \'large\' \'xlarge\'\nsupports-any-density: \'true\'\nlocales: \'--_--\'\ndensities: \'160\' \'65535\''
++ BADGING='package: name='\''app.melbot.test'\'' versionCode='\''30'\'' versionName='\''1.7.6'\'' platformBuildVersionName='\''15'\'' platformBuildVersionCode='\''35'\'' compileSdkVersion='\''35'\'' compileSdkVersionCodename='\''15'\'''
++ printf '%s\n' 'package: name='\''app.melbot.test'\'' versionCode='\''30'\'' versionName='\''1.7.6'\'' platformBuildVersionName='\''15'\'' platformBuildVersionCode='\''35'\'' compileSdkVersion='\''35'\'' compileSdkVersionCodename='\''15'\'''
+package: name='app.melbot.test' versionCode='30' versionName='1.7.6' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
++ printf %s 'package: name='\''app.melbot.test'\'' versionCode='\''30'\'' versionName='\''1.7.6'\'' platformBuildVersionName='\''15'\'' platformBuildVersionCode='\''35'\'' compileSdkVersion='\''35'\'' compileSdkVersionCodename='\''15'\'''
++ grep -q 'name='\''app.melbot.test'\'''
++ printf %s 'package: name='\''app.melbot.test'\'' versionCode='\''30'\'' versionName='\''1.7.6'\'' platformBuildVersionName='\''15'\'' platformBuildVersionCode='\''35'\'' compileSdkVersion='\''35'\'' compileSdkVersionCodename='\''15'\'''
++ grep -q 'versionCode='\''30'\'''
++ printf %s 'package: name='\''app.melbot.test'\'' versionCode='\''30'\'' versionName='\''1.7.6'\'' platformBuildVersionName='\''15'\'' platformBuildVersionCode='\''35'\'' compileSdkVersion='\''35'\'' compileSdkVersionCodename='\''15'\'''
++ grep -q 'versionName='\''1.7.6'\'''
++ unzip -p app/build/outputs/apk/debug/app-debug-unsigned.apk assets/network.js
++ grep -q https://melbot-layero-gateway-1-cli.layero.app /tmp/melbot-packaged-network.js
++ unzip -p app/build/outputs/apk/debug/app-debug-unsigned.apk assets/index.html
++ grep -q workers.dev /tmp/melbot-packaged-index.html
++ unzip -p app/build/outputs/apk/debug/app-debug-unsigned.apk assets/app.js
++ grep -q openrouter.ai /tmp/melbot-packaged-app.js
+++ find /usr/local/lib/android/sdk/build-tools -name apksigner -type f
+++ sort -V
+++ tail -n 1
++ APKSIGNER=/usr/local/lib/android/sdk/build-tools/37.0.0/apksigner
++ /usr/local/lib/android/sdk/build-tools/37.0.0/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug-unsigned.apk
+DOES NOT VERIFY
+ERROR: Missing META-INF/MANIFEST.MF
++ true
++ cp app/build/outputs/apk/debug/app-debug-unsigned.apk ../Melbot_TEST_1.7.6_code30_unsigned.apk
