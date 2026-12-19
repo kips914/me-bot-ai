@@ -1,0 +1,129 @@
+{
+  "captured_at": "2026-12-19T19:18:50.665979+00:00",
+  "source_sha": "128867ae7925fbd0a954d848e810a1702b1b5aa1",
+  "gateway": "https://melbot-layero-gateway-1-cli.layero.app",
+  "transport_note": "Python urllib with Origin: null. No Android device or WebView was used. Error bodies are real but credential values are redacted.",
+  "disposable_account_created": false,
+  "end_to_end_api_verified": false,
+  "client_changes_do_not_fix_server_503": true,
+  "responses": [
+    {
+      "name": "Gateway root",
+      "path": "/",
+      "status": 0,
+      "error": "TimeoutError",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "Gateway health",
+      "path": "/health",
+      "status": 0,
+      "error": "TimeoutError",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "CORS preflight chat",
+      "path": "/chat",
+      "status": 0,
+      "error": "TimeoutError",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "Registration (disposable account)",
+      "path": "/register",
+      "status": 0,
+      "error": "TimeoutError",
+      "elapsed_ms": 0
+    },
+    {
+      "name": "Login (random invalid account)",
+      "path": "/login",
+      "status": 503,
+      "elapsed_ms": 1567,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "2",
+        "server": "nginx"
+      },
+      "real_error_response": {
+        "body_json": {
+          "error": "backend_starting",
+          "message": "Приложение не ответило — возможно, ещё запускается. Повторите запрос через пару секунд.",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "name": "Version check (invalid token)",
+      "path": "/version-check",
+      "status": 503,
+      "elapsed_ms": 24455,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "2",
+        "server": "nginx"
+      },
+      "real_error_response": {
+        "body_json": {
+          "error": "backend_starting",
+          "message": "Приложение не ответило — возможно, ещё запускается. Повторите запрос через пару секунд.",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "name": "Search (invalid token)",
+      "path": "/search",
+      "status": 503,
+      "elapsed_ms": 8441,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "2",
+        "server": "nginx"
+      },
+      "real_error_response": {
+        "body_json": {
+          "error": "backend_starting",
+          "message": "Приложение не ответило — возможно, ещё запускается. Повторите запрос через пару секунд.",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "name": "Feedback (invalid token)",
+      "path": "/feedback",
+      "status": 503,
+      "elapsed_ms": 4044,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "2",
+        "server": "nginx"
+      },
+      "real_error_response": {
+        "body_json": {
+          "error": "backend_starting",
+          "message": "Приложение не ответило — возможно, ещё запускается. Повторите запрос через пару секунд.",
+          "retry_after": 2
+        }
+      }
+    },
+    {
+      "name": "Chat (invalid token)",
+      "path": "/chat",
+      "status": 503,
+      "elapsed_ms": 4465,
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "2",
+        "server": "nginx"
+      },
+      "real_error_response": {
+        "body_json": {
+          "error": "backend_starting",
+          "message": "Приложение не ответило — возможно, ещё запускается. Повторите запрос через пару секунд.",
+          "retry_after": 2
+        }
+      }
+    }
+  ]
+}
