@@ -169,7 +169,7 @@ jobs:
           BADGING=$("$AAPT" dump badging "$APK")
           BADGING=${BADGING%%$'\n'*}
           printf '%s\n' "$BADGING"
-          printf '%s' "$BADGING" | grep -q "package='app.melbot.test'"
+          printf '%s' "$BADGING" | grep -q "name='app.melbot.test'"
           printf '%s' "$BADGING" | grep -q "versionCode='30'"
           printf '%s' "$BADGING" | grep -q "versionName='1.7.6'"
           unzip -p "$APK" assets/network.js > /tmp/melbot-packaged-network.js
