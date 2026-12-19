@@ -1,0 +1,172 @@
+name: Temporary TEST build and Gateway diagnosis
+on:
+  push:
+    branches: ["arena/11906337-me-bot-ai"]
+    paths: [".github/workflows/build-and-diagnose.yml"]
+permissions:
+  contents: read
+jobs:
+  build-and-diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/11906337-me-bot-ai
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run Android client tests
+        run: |
+          node --check Melbot_1.6_project/app/src/main/assets/network.js
+          node --check Melbot_1.6_project/app/src/main/assets/extra.js
+          node --check Melbot_1.6_project/app/src/main/assets/app.js
+          node --check Melbot_1.6_project/app/src/debug/assets/widget.js
+          npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
+          npm test --prefix Melbot_1.6_project/tests
+      - name: Probe live Gateway without logging credentials
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, json, secrets, datetime, re
+          BASE='https://melbot-layero-gateway-1-cli.layero.app'
+          REPORT=[]
+          SECRET_VALUES=[]
+          SELECTED=['content-type','access-control-allow-origin','access-control-allow-headers','access-control-allow-methods','retry-after','x-request-id','cf-ray','server','www-authenticate']
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def clean_text(value):
+              value=str(value)
+              value=re.sub(r'(?i)(Bearer\s+)[^\s,;]+',r'\1[REDACTED]',value)
+              value=re.sub(r'\b[0-9a-f]{64}\b','[REDACTED]',value)
+              value=re.sub(r'(?i)((?:password|passwd|hash|token|secret|authorization|session|cookie|api[_-]?key)\s*["\']?\s*[:=]\s*["\']?)[^"\'\s,;}]+',r'\1[REDACTED]',value)
+              return value[:4096]
+          def sanitize(value,key=''):
+              if any(word in key.lower() for word in ['token','hash','password','secret','authorization','cookie','session']): return '[REDACTED]'
+              if isinstance(value,dict): return {str(k):sanitize(v,str(k)) for k,v in value.items()}
+              if isinstance(value,list): return [sanitize(v,key) for v in value]
+              if isinstance(value,str): return clean_text(value)
+              return value
+          def call(name,path,body=None,method=None,timeout=35,kind='json'):
+              headers={'Accept':'application/json, text/event-stream','Origin':'null'}
+              data=None
+              if body is not None:
+                  data=json.dumps(body,ensure_ascii=False).encode()
+                  headers['Content-Type']='application/json'
+              if method=='OPTIONS':
+                  headers.update({'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'})
+              request=urllib.request.Request(BASE+path,data=data,headers=headers,method=method or ('POST' if data is not None else 'GET'))
+              started=datetime.datetime.now(datetime.timezone.utc)
+              try:
+                  with opener.open(request,timeout=timeout) as response:
+                      status=response.status; raw=response.read(262144); response_headers={k.lower():v for k,v in response.headers.items()}
+              except urllib.error.HTTPError as error:
+                  status=error.code; raw=error.read(8192); response_headers={k.lower():v for k,v in error.headers.items()}
+              except Exception as error:
+                  status=0; raw=b''; response_headers={}
+                  REPORT.append({'name':name,'path':path,'status':0,'error':type(error).__name__,'elapsed_ms':0})
+                  print(name+': transport error '+type(error).__name__,flush=True)
+                  return None
+              elapsed=(datetime.datetime.now(datetime.timezone.utc)-started).total_seconds()*1000
+              text=raw.decode('utf-8','replace')
+              item={'name':name,'path':path,'status':status,'elapsed_ms':round(elapsed),'headers':{k:clean_text(response_headers[k]) for k in SELECTED if k in response_headers}}
+              parsed=None
+              try: parsed=json.loads(text)
+              except Exception: pass
+              if status<200 or status>=300:
+                  item['real_error_response']={'body_json':sanitize(parsed)} if parsed is not None else {'body_text':clean_text(text)}
+              elif kind=='auth':
+                  item['response']={'json_keys':sorted(parsed.keys()) if isinstance(parsed,dict) else [],'token_received':bool(isinstance(parsed,dict) and parsed.get('token'))}
+              elif kind=='chat':
+                  item['response']={'format':'sse' if 'text/event-stream' in response_headers.get('content-type','').lower() or 'data:' in text else 'json' if parsed is not None else 'other','done_marker':'[DONE]' in text,'status_events':text.count('event: melbot_status'),'delta_events':text.count('"delta"'),'error_events':text.count('event: error'),'reply_received':bool(isinstance(parsed,dict) and any(isinstance(parsed.get(k),str) and parsed.get(k) for k in ['reply','response','text']))}
+              elif kind=='search':
+                  item['response']={'provider':sanitize(parsed.get('provider')) if isinstance(parsed,dict) else None,'result_count':len(parsed.get('results',[])) if isinstance(parsed,dict) and isinstance(parsed.get('results'),list) else 0,'remaining':parsed.get('remaining') if isinstance(parsed,dict) else None,'limit':parsed.get('limit') if isinstance(parsed,dict) else None}
+              else:
+                  item['response']=sanitize(parsed) if parsed is not None else {'body_text':clean_text(text)}
+              REPORT.append(item)
+              print(name+': HTTP '+str(status)+' '+item['headers'].get('content-type','unknown'),flush=True)
+              return status,parsed,text,response_headers
+          print('Diagnostic transport: Python urllib with Origin: null; this is not an Android device test.',flush=True)
+          call('Gateway root','/')
+          call('Gateway health','/health')
+          call('CORS preflight chat','/chat',method='OPTIONS')
+          login='diag_'+secrets.token_hex(5)
+          hash_value=secrets.token_hex(32)
+          SECRET_VALUES.extend([login,hash_value])
+          registration=call('Registration (disposable account)','/register',{'login':login,'hash':hash_value},kind='auth')
+          token=None
+          if registration and registration[0]==200 and isinstance(registration[1],dict):
+              candidate=registration[1].get('token')
+              if isinstance(candidate,str) and candidate:
+                  token=candidate; SECRET_VALUES.append(token)
+          login_result=call('Login (same disposable account)' if token else 'Login (random invalid account)', '/login',{'login':login if token else 'invalid_'+secrets.token_hex(5),'hash':hash_value if token else secrets.token_hex(32)},kind='auth')
+          if login_result and login_result[0]==200 and isinstance(login_result[1],dict) and isinstance(login_result[1].get('token'),str):
+              token=login_result[1]['token']; SECRET_VALUES.append(token)
+          if token:
+              call('Version check (authenticated)','/version-check',{'token':token,'appVersion':'1.7.6'})
+              call('Search (authenticated)','/search',{'token':token,'query':'Oslo'},kind='search')
+              call('Feedback (authenticated)','/feedback',{'token':token,'type':'vote','v':1,'q':'diagnostic','a':'diagnostic'})
+              call('Chat and SSE (authenticated)','/chat',{'token':token,'messages':[{'role':'user','content':'Reply with exactly OK'}]},timeout=150,kind='chat')
+          else:
+              invalid='invalid-diagnostic-token'
+              call('Version check (invalid token)','/version-check',{'token':invalid,'appVersion':'1.7.6'})
+              call('Search (invalid token)','/search',{'token':invalid,'query':''},kind='search')
+              call('Feedback (invalid token)','/feedback',{'token':invalid,'type':'vote','v':0})
+              call('Chat (invalid token)','/chat',{'token':invalid,'messages':None},kind='chat')
+          statuses={item['name']:item['status'] for item in REPORT}
+          api_names=['Registration (disposable account)','Version check (authenticated)','Search (authenticated)','Feedback (authenticated)','Chat and SSE (authenticated)']
+          end_to_end=bool(token) and all(200<=statuses.get(name,0)<300 for name in api_names)
+          report={'captured_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source_sha':__import__('os').environ.get('SOURCE_SHA',''),'gateway':BASE,'transport_note':'Python urllib with Origin: null. No Android device or WebView was used. Error bodies are real but credential values are redacted.','disposable_account_created':bool(token),'end_to_end_api_verified':end_to_end,'client_changes_do_not_fix_server_503':any(item['status']==503 for item in REPORT),'responses':REPORT}
+          serialized=json.dumps(report,ensure_ascii=False,indent=2)
+          for secret in SECRET_VALUES:
+              if secret and secret in serialized:
+                  raise RuntimeError('Diagnostic redaction self-check failed')
+          open('gateway-diagnostic.json','w').write(serialized+'\n')
+          lines=['# MelBot Gateway diagnostic','',f"Captured: {report['captured_at']}",f"Source: `{report['source_sha']}`",f"Gateway: `{BASE}`",'',report['transport_note'],'',f"Disposable account created: **{report['disposable_account_created']}**  ",f"End-to-end API verified: **{report['end_to_end_api_verified']}**  ",f"HTTP 503 remains a server-side failure: **{report['client_changes_do_not_fix_server_503']}**",'','| Check | HTTP | Content-Type | CORS | Request ID |','|---|---:|---|---|---|']
+          for item in REPORT:
+              lines.append('| '+item['name']+' | '+str(item['status'])+' | '+item.get('headers',{}).get('content-type','—')+' | '+item.get('headers',{}).get('access-control-allow-origin','absent')+' | '+item.get('headers',{}).get('x-request-id',item.get('headers',{}).get('cf-ray','—'))+' |')
+          lines+=['','## Real error responses (credentials redacted)','']
+          for item in REPORT:
+              if 'real_error_response' in item:
+                  lines+=['### '+item['name']+' — HTTP '+str(item['status']),'', '```json',json.dumps(item['real_error_response'],ensure_ascii=False,indent=2).replace('```','`` `'),'```','']
+          open('gateway-diagnostic.md','w').write('\n'.join(lines)+'\n')
+          print('Sanitized report written; end_to_end_api_verified='+str(end_to_end),flush=True)
+          PY
+      - name: Assemble unsigned TEST intermediate for owner signing
+        working-directory: Melbot_1.6_project
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/build.gradle');s=p.read_text();assert '\nafterEvaluate {' in s
+          s=s.split('\nafterEvaluate {',1)[0]+'\n'
+          s=s.replace('if (hasReleaseKey) signingConfig signingConfigs.release','signingConfig null')
+          p.write_text(s)
+          PY
+          gradle --no-daemon assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug-unsigned.apk
+          test -f "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
+          BADGING=$("$AAPT" dump badging "$APK" | head -n 1)
+          printf '%s\n' "$BADGING"
+          printf '%s' "$BADGING" | grep -q "package='app.melbot.test'"
+          printf '%s' "$BADGING" | grep -q "versionCode='30'"
+          printf '%s' "$BADGING" | grep -q "versionName='1.7.6'"
+          unzip -p "$APK" assets/network.js | grep -q 'https://melbot-layero-gateway-1-cli.layero.app'
+          ! unzip -p "$APK" assets/index.html | grep -q 'workers.dev'
+          ! unzip -p "$APK" assets/app.js | grep -q 'openrouter.ai'
+          cp "$APK" ../Melbot_TEST_1.7.6_code30_unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Melbot-TEST-1.7.6-build-and-diagnostic
+          path: |
+            Melbot_TEST_1.7.6_code30_unsigned.apk
+            gateway-diagnostic.json
+            gateway-diagnostic.md
+          if-no-files-found: error
+          retention-days: 1
