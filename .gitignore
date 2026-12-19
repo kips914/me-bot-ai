@@ -1,0 +1,8 @@
+# Local build products and owner-signing material never belong in Git.
+.build-transfer/
+deliverables/
+*.apk
+*.apk.idsig
+*.aab
+*.jks
+*.keystore

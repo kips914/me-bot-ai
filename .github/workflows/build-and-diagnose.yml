@@ -144,6 +144,10 @@ jobs:
           mkdir -p ../.build-transfer
           python3 - <<'PY'
           from pathlib import Path
+          # Temporary CI-only mirror avoids Maven Central 429 responses on shared runners.
+          settings=Path('settings.gradle');text=settings.read_text()
+          text=text.replace('google(); mavenCentral()', "google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral()")
+          settings.write_text(text)
           p=Path('app/build.gradle');s=p.read_text();assert '\nafterEvaluate {' in s
           s=s.split('\nafterEvaluate {',1)[0]+'\n'
           s=s.replace('if (hasReleaseKey) signingConfig signingConfigs.release','signingConfig null')
@@ -177,7 +181,7 @@ jobs:
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add .build-transfer
+          git add -f .build-transfer
           if ! git diff --cached --quiet; then
             git commit -m 'Temporary build diagnostics transfer [skip ci]'
             git push origin HEAD:arena/11906337-me-bot-ai

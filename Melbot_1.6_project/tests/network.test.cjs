@@ -108,7 +108,9 @@ test('chat sends the existing token/messages JSON contract and accepts JSON or S
 test('HTTP 503 keeps status, real server messages and diagnostic headers', async () => {
   const hash = 'c'.repeat(64);
   const h = harness(async () => reply(503, {
-    error: 'upstream_unavailable', message: 'Cloudflare route failed', retry_after: 17
+    error: 'upstream_unavailable',
+    message: 'Cloudflare route failed hash=' + hash + ' token=server-token password=server-password',
+    retry_after: 17
   }, { 'retry-after': '17', 'x-request-id': 'request-503' }));
   await assert.rejects(h.net.json('/login', { login: 'user', hash }), error => {
     assert.equal(error.name, 'HttpError');
@@ -125,7 +127,11 @@ test('HTTP 503 keeps status, real server messages and diagnostic headers', async
   assert(diagnostic.some(entry => entry.event === 'http_error' && entry.status === 503 && entry.request_id === 'request-503'));
   const logs = h.lines.join('\n');
   assert(!logs.includes(hash));
+  assert(!logs.includes('server-token'));
+  assert(!logs.includes('server-password'));
+  assert(!logs.includes('Cloudflare route failed'));
   assert(logs.includes('request-503'));
+  assert(logs.includes('server_error_code=upstream_unavailable'));
 });
 
 test('non-JSON and HTML error responses still preserve the HTTP status', async () => {
@@ -226,6 +232,22 @@ test('SSE error and malformed frames fail visibly without logging payloads', asy
     assert(error.message.includes('SSE'));
     return true;
   });
+});
+
+test('SSE EOF without DONE rejects a partial reply instead of accepting it as complete', async () => {
+  const response = streamReply(['data: {"choices":[{"delta":{"content":"partial secret text"}}]}\n\n']);
+  const h = harness(async () => response);
+  const texts = [];
+  await assert.rejects(h.net.readSSE(response, value => texts.push(value), new AbortController().signal), error => {
+    assert.equal(error.name, 'ProtocolError');
+    assert.equal(error.partialReply, true);
+    assert(error.message.includes('[DONE]'));
+    return true;
+  });
+  assert.deepEqual(texts, ['partial secret text']);
+  assert.equal(response.wasCancelled(), true);
+  assert(h.net.getDiagnosticLog().some(entry => entry.event === 'stream_eof' && entry.done_marker === false && entry.partial_reply === true));
+  assert(!h.lines.join('\n').includes('partial secret text'));
 });
 
 test('diagnostic redaction removes passwords, hashes, tokens and bearer secrets', () => {

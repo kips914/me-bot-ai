@@ -123,7 +123,9 @@
     const error = new HttpError(httpMessage(meta.status, parsed.message), Object.assign({
       path, serverMessage: parsed.message, response, payload: parsed.payload
     }, meta));
-    logEvent('http_error', Object.assign({ path, server_message: parsed.message || 'none' }, meta));
+    const code = parsed.payload && typeof parsed.payload.error === 'string' && /^[a-z0-9_.-]{1,80}$/i.test(parsed.payload.error) ? parsed.payload.error : 'present';
+    // Do not copy free-form server text into logs: it can echo credentials or message content.
+    logEvent('http_error', Object.assign({ path, server_error_code: code, server_message_present: Boolean(parsed.message) }, meta));
     return error;
   }
 
@@ -256,7 +258,7 @@
       if (type === 'melbot_status') { if (typeof onStatus === 'function') onStatus(payload); return; }
       if (type === 'error' || payload.error) {
         const message = typeof payload.error === 'string' ? payload.error : payload.error && payload.error.message;
-        logEvent('stream_error', { path, server_message: redact(cleanText(message, 160)) || 'present' });
+        logEvent('stream_error', { path, server_error: 'present', server_message_present: Boolean(message) });
         throw new ProtocolError('Модель прервала ответ.' + (message ? ' Сервер: ' + redact(cleanText(message, 160)) : ''), { path });
       }
       if (type !== 'message') return;
@@ -304,8 +306,12 @@
         buffer += decoder.decode(chunk.value, { stream: true });
         consume(false);
       }
+      if (!finished) {
+        logEvent('stream_eof', { path, events, done_marker: false, partial_reply: Boolean(result) });
+        throw new ProtocolError('Сервер закрыл SSE-поток без маркера [DONE]. Ответ мог быть неполным; повтори запрос.', { path, partialReply: Boolean(result) });
+      }
       complete = true;
-      logEvent(finished ? 'stream_done' : 'stream_eof', { path, events, done_marker: finished });
+      logEvent('stream_done', { path, events, done_marker: true });
       return result;
     } finally {
       if ((signal && signal.aborted) || finished || !complete) {
