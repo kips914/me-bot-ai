@@ -3,6 +3,12 @@ on:
   push:
     branches: ["arena/11906337-me-bot-ai"]
     paths: [".github/workflows/build-and-diagnose.yml"]
+  workflow_dispatch:
+    inputs:
+      live_probe:
+        description: Run live Gateway requests (can create one disposable account)
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -28,6 +34,7 @@ jobs:
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
           npm test --prefix Melbot_1.6_project/tests
       - name: Probe live Gateway without logging credentials
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.live_probe }}
         env:
           SOURCE_SHA: ${{ github.sha }}
         run: |
@@ -69,7 +76,8 @@ jobs:
                   status=error.code; raw=error.read(8192); response_headers={k.lower():v for k,v in error.headers.items()}
               except Exception as error:
                   status=0; raw=b''; response_headers={}
-                  REPORT.append({'name':name,'path':path,'status':0,'error':type(error).__name__,'elapsed_ms':0})
+                  elapsed=(datetime.datetime.now(datetime.timezone.utc)-started).total_seconds()*1000
+                  REPORT.append({'name':name,'path':path,'status':0,'error':type(error).__name__,'elapsed_ms':round(elapsed)})
                   print(name+': transport error '+type(error).__name__,flush=True)
                   return None
               elapsed=(datetime.datetime.now(datetime.timezone.utc)-started).total_seconds()*1000
@@ -140,8 +148,9 @@ jobs:
       - name: Assemble unsigned TEST intermediate for owner signing
         working-directory: Melbot_1.6_project
         run: |
-          set -euo pipefail
           mkdir -p ../.build-transfer
+          exec > >(tee ../.build-transfer/build-step.log) 2>&1
+          set -euxo pipefail
           python3 - <<'PY'
           from pathlib import Path
           # Temporary CI-only mirror avoids Maven Central 429 responses on shared runners.
@@ -153,18 +162,22 @@ jobs:
           s=s.replace('if (hasReleaseKey) signingConfig signingConfigs.release','signingConfig null')
           p.write_text(s)
           PY
-          gradle --no-daemon assembleDebug 2>&1 | tee ../.build-transfer/gradle.log
+          gradle --no-daemon assembleDebug
           APK=app/build/outputs/apk/debug/app-debug-unsigned.apk
           test -f "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
-          BADGING=$("$AAPT" dump badging "$APK" | head -n 1)
+          BADGING=$("$AAPT" dump badging "$APK")
+          BADGING=${BADGING%%$'\n'*}
           printf '%s\n' "$BADGING"
           printf '%s' "$BADGING" | grep -q "package='app.melbot.test'"
           printf '%s' "$BADGING" | grep -q "versionCode='30'"
           printf '%s' "$BADGING" | grep -q "versionName='1.7.6'"
-          unzip -p "$APK" assets/network.js | grep -q 'https://melbot-layero-gateway-1-cli.layero.app'
-          ! unzip -p "$APK" assets/index.html | grep -q 'workers.dev'
-          ! unzip -p "$APK" assets/app.js | grep -q 'openrouter.ai'
+          unzip -p "$APK" assets/network.js > /tmp/melbot-packaged-network.js
+          grep -q 'https://melbot-layero-gateway-1-cli.layero.app' /tmp/melbot-packaged-network.js
+          unzip -p "$APK" assets/index.html > /tmp/melbot-packaged-index.html
+          ! grep -q 'workers.dev' /tmp/melbot-packaged-index.html
+          unzip -p "$APK" assets/app.js > /tmp/melbot-packaged-app.js
+          ! grep -q 'openrouter.ai' /tmp/melbot-packaged-app.js
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           "$APKSIGNER" verify --print-certs "$APK" || true
           cp "$APK" ../Melbot_TEST_1.7.6_code30_unsigned.apk
@@ -178,6 +191,8 @@ jobs:
           done
           if [ -f Melbot_TEST_1.7.6_code30_unsigned.apk ]; then
             cp Melbot_TEST_1.7.6_code30_unsigned.apk .build-transfer/
+          elif [ -d Melbot_1.6_project/app/build/outputs/apk/debug ]; then
+            find Melbot_1.6_project/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -exec cp -t .build-transfer {} +
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -194,5 +209,5 @@ jobs:
             Melbot_TEST_1.7.6_code30_unsigned.apk
             gateway-diagnostic.json
             gateway-diagnostic.md
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 1
