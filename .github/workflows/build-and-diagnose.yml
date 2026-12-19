@@ -160,8 +160,10 @@ jobs:
           unzip -p "$APK" assets/network.js | grep -q 'https://melbot-layero-gateway-1-cli.layero.app'
           ! unzip -p "$APK" assets/index.html | grep -q 'workers.dev'
           ! unzip -p "$APK" assets/app.js | grep -q 'openrouter.ai'
+          apksigner verify --print-certs "$APK" || true
           cp "$APK" ../Melbot_TEST_1.7.6_code30_unsigned.apk
       - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
         with:
           name: Melbot-TEST-1.7.6-build-and-diagnostic
           path: |
