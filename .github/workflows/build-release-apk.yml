@@ -17,10 +17,12 @@ jobs:
           gradle-version: '8.9'
       - name: Check JavaScript and tests
         run: |
+          node --check Melbot_1.6_project/app/src/main/assets/network.js
           node --check Melbot_1.6_project/app/src/main/assets/app.js
           node --check Melbot_1.6_project/app/src/main/assets/extra.js
+          node --check Melbot_1.6_project/app/src/debug/assets/widget.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
-          node --test Melbot_1.6_project/tests/search.test.mjs Melbot_1.6_project/tests/test-account.test.mjs Melbot_1.6_project/tests/test-client.test.cjs Melbot_1.6_project/tests/chat.test.cjs Melbot_1.6_project/app/src/test/js/update.test.cjs
+          npm test --prefix Melbot_1.6_project/tests
       - name: Sign and verify release with the established key
         working-directory: Melbot_1.6_project
         env:

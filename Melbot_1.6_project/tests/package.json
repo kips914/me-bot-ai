@@ -1,5 +1,8 @@
 {
   "private": true,
+  "scripts": {
+    "test": "node --test network.test.cjs search.test.mjs test-account.test.mjs test-client.test.cjs chat.test.cjs ../app/src/test/js/update.test.cjs"
+  },
   "devDependencies": {
     "jsdom": "26.1.0"
   }

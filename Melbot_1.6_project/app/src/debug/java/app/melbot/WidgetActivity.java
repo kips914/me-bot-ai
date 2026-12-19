@@ -11,6 +11,7 @@ public class WidgetActivity extends Activity {
  class Bridge {
   @JavascriptInterface public void complete(String reply,String reaction){getSharedPreferences("widget",0).edit().putString("reply",reply.substring(0,Math.min(reply.length(),250))).putString("reaction",reaction).apply();Widgets.updateAll(WidgetActivity.this);}
   @JavascriptInterface public void close(){runOnUiThread(()->finish());}
+  @JavascriptInterface public void networkDiagnostic(String message){Diagnostic.network(message);}
  }
  @Override protected void onDestroy(){web.destroy();super.onDestroy();}
 }

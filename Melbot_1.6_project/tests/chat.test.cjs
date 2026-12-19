@@ -11,7 +11,7 @@ const failure = (status, error='unavailable') => ({ok:false,status,text:async()=
 async function waitFor(fn){for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,10))}throw Error('Timed out waiting for UI state')}
 function harness({models=[model('example/text:free')],chat,search}){
   let html=source('index.html').replace(/<script[^>]*>[\s\S]*?<\/script>/g,'');
-  html=html.replace('</body>',`<script>window.SERVER='https://server.invalid';\n${source('extra.js')}\n${source('app.js')}</script></body>`);
+  html=html.replace('</body>',`<script>${source('network.js')}\n${source('extra.js')}\n${source('app.js')}</script></body>`);
   const calls=[],errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
   const dom=new JSDOM(html,{url:'https://app.invalid',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){
     w.TextDecoder=TextDecoder;w.localStorage.setItem('auth',JSON.stringify({token:'t',login:'test'}));
@@ -25,7 +25,7 @@ function harness({models=[model('example/text:free')],chat,search}){
 
 test('failed message is skipped when a new question is sent',async()=>{
   const h=harness({chat:async(_body,n)=>n===1?failure(503):response('[говорит] Ответ на новый вопрос')});
-  try{h.send('СТАРЫЙ ВОПРОС');await waitFor(()=>h.d.querySelector('.message-error'));h.send('НОВЫЙ ВОПРОС');await waitFor(()=>h.d.getElementById('chat').textContent.includes('Ответ на новый вопрос'));assert.equal(h.calls.length,2);let messages=h.calls[1].messages;assert(messages.some(m=>m.content==='НОВЫЙ ВОПРОС'));assert(!messages.some(m=>typeof m.content==='string'&&m.content.includes('СТАРЫЙ ВОПРОС')));assert.deepEqual(h.errors,[])}finally{h.close()}
+  try{h.send('СТАРЫЙ ВОПРОС');await waitFor(()=>h.d.querySelector('.message-error'));assert(h.d.querySelector('.message-error').textContent.includes('503'));h.send('НОВЫЙ ВОПРОС');await waitFor(()=>h.d.getElementById('chat').textContent.includes('Ответ на новый вопрос'));assert.equal(h.calls.length,2);let messages=h.calls[1].messages;assert(messages.some(m=>m.content==='НОВЫЙ ВОПРОС'));assert(!messages.some(m=>typeof m.content==='string'&&m.content.includes('СТАРЫЙ ВОПРОС')));assert.deepEqual(h.errors,[])}finally{h.close()}
 });
 
 test('a follow-up text question does not resend an old photo or require a vision model',async()=>{
@@ -78,7 +78,7 @@ test('suggestion cards prepare a prompt or open the photo picker',()=>{
   try{const cards=h.d.querySelectorAll('#chips button');assert.equal(cards.length,4);cards[0].click();assert.equal(h.d.getElementById('q').value,'Помоги написать код');let clicked=false;h.d.getElementById('file').click=()=>{clicked=true};cards[1].click();assert(clicked);assert.equal(h.calls.length,0)}finally{h.close()}
 });
 
-test('search stays disabled and sends no search request',async()=>{let calls=0;const h=harness({search:async()=>{calls++;throw Error('must not search')},chat:async()=>response('[говорит] Ответ')});try{h.d.getElementById('web-search').click();assert(h.d.getElementById('search-hint').textContent.includes('будущем'));h.send('Новости');await waitFor(()=>h.d.getElementById('chat').textContent.includes('Ответ'));assert.equal(calls,0);assert(!JSON.stringify(h.calls[0]).includes('Источники'));assert.deepEqual(h.errors,[])}finally{h.close()}});
+test('search uses the authenticated gateway and adds verified sources to chat',async()=>{let calls=0;const h=harness({search:async(body)=>{calls++;assert.equal(body.token,'t');assert.equal(body.query,'Новости');return{ok:true,status:200,headers:{get:name=>name.toLowerCase()==='content-type'?'application/json':null},json:async()=>({provider:'Test Search',results:[{title:'Источник',url:'https://example.org/article',snippet:'Проверенный текст'}]})}},chat:async()=>response('[говорит] Ответ')});try{h.d.getElementById('web-search').click();assert.equal(h.d.getElementById('web-search').getAttribute('aria-pressed'),'true');assert(h.d.getElementById('search-hint').textContent.includes('Включён'));h.send('Новости');await waitFor(()=>h.d.getElementById('chat').textContent.includes('Ответ'));assert.equal(calls,1);assert(JSON.stringify(h.calls[0]).includes('Проверенный текст'));assert(h.d.querySelector('.sources'));assert.deepEqual(h.errors,[])}finally{h.close()}});
 
 test('SSE framing keeps statuses separate across arbitrary UTF-8 and CRLF fragments',async()=>{
   const h=harness({chat:async()=>response('unused')});

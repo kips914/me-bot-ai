@@ -10,6 +10,7 @@ public class Main extends Activity{
   setContentView(w);w.loadUrl("file:///android_asset/index.html");}
  class J{
   @JavascriptInterface public boolean isTest(){return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;}
+  @JavascriptInterface public void networkDiagnostic(String message){Diagnostic.network(message);}
   private boolean testBuild(){return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0;}
   private void reminder(String action,boolean enabled){if(!testBuild())return;try{Intent i=new Intent();i.setClassName(getPackageName(),"app.melbot.Reminder");i.setAction(action);i.putExtra("enabled",enabled);sendBroadcast(i);}catch(Exception ignored){}}
   @JavascriptInterface public boolean remindersEnabled(){return testBuild()&&getSharedPreferences("reminders",0).getBoolean("enabled",false);}
