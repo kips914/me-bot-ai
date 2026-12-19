@@ -4,7 +4,7 @@ on:
     branches: ["arena/11906337-me-bot-ai"]
     paths: [".github/workflows/build-and-diagnose.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-and-diagnose:
     runs-on: ubuntu-latest
@@ -141,6 +141,7 @@ jobs:
         working-directory: Melbot_1.6_project
         run: |
           set -euo pipefail
+          mkdir -p ../.build-transfer
           python3 - <<'PY'
           from pathlib import Path
           p=Path('app/build.gradle');s=p.read_text();assert '\nafterEvaluate {' in s
@@ -148,7 +149,7 @@ jobs:
           s=s.replace('if (hasReleaseKey) signingConfig signingConfigs.release','signingConfig null')
           p.write_text(s)
           PY
-          gradle --no-daemon assembleDebug
+          gradle --no-daemon assembleDebug 2>&1 | tee ../.build-transfer/gradle.log
           APK=app/build/outputs/apk/debug/app-debug-unsigned.apk
           test -f "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n 1)
@@ -160,8 +161,27 @@ jobs:
           unzip -p "$APK" assets/network.js | grep -q 'https://melbot-layero-gateway-1-cli.layero.app'
           ! unzip -p "$APK" assets/index.html | grep -q 'workers.dev'
           ! unzip -p "$APK" assets/app.js | grep -q 'openrouter.ai'
-          apksigner verify --print-certs "$APK" || true
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" || true
           cp "$APK" ../Melbot_TEST_1.7.6_code30_unsigned.apk
+      - name: Temporary transfer of diagnostics and build result
+        if: ${{ always() }}
+        run: |
+          set -euo pipefail
+          mkdir -p .build-transfer
+          for file in gateway-diagnostic.json gateway-diagnostic.md; do
+            if [ -f "$file" ]; then cp "$file" .build-transfer/; fi
+          done
+          if [ -f Melbot_TEST_1.7.6_code30_unsigned.apk ]; then
+            cp Melbot_TEST_1.7.6_code30_unsigned.apk .build-transfer/
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .build-transfer
+          if ! git diff --cached --quiet; then
+            git commit -m 'Temporary build diagnostics transfer [skip ci]'
+            git push origin HEAD:arena/11906337-me-bot-ai
+          fi
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
