@@ -1,7 +1,7 @@
 # MelBot Worker diagnostic
 
-Captured: 2026-12-24T20:39:57.170352+00:00
-Source: `c6c91e21a3c29806779dd4930f54d43948fe649d`
+Captured: 2026-12-24T20:51:28.904280+00:00
+Source: `9b705ba7f061379b59dc24a9abd94587f29f549c`
 Worker: `https://melbot-cloud-api.timakasaev10.workers.dev`
 
 Python urllib with Origin: null. No Android device or WebView was used. Error bodies are real but credential values are redacted.
@@ -12,14 +12,14 @@ HTTP 503 remains a server-side failure: **False**
 
 | Check | HTTP | Content-Type | CORS | Request ID |
 |---|---:|---|---|---|
-| Worker root | 403 | application/json; charset=utf-8 | absent | a6f26b12cc146c28-DFW |
-| Worker health | 403 | application/json; charset=utf-8 | absent | a6f26b134ecc68c2-DFW |
-| CORS preflight chat | 403 | application/json; charset=utf-8 | absent | a6f26b13c84b0824-DFW |
-| Login validation (empty credentials; registration disabled) | 403 | application/json; charset=utf-8 | absent | a6f26b143ba51efd-DFW |
-| Version check (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f26b14be493041-DFW |
-| Search (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f26b153add462c-DFW |
-| Feedback (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f26b15be280c41-DFW |
-| Chat (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f26b162a7bda51-DFW |
+| Worker root | 403 | application/json; charset=utf-8 | absent | a6f27bf728836d20-LAX |
+| Worker health | 403 | application/json; charset=utf-8 | absent | a6f27bf77d6a2ba2-LAX |
+| CORS preflight chat | 403 | application/json; charset=utf-8 | absent | a6f27bf7c93d314f-LAX |
+| Login validation (empty credentials; registration disabled) | 403 | application/json; charset=utf-8 | absent | a6f27bf82dca8ad4-LAX |
+| Version check (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f27bf87a7edb7a-LAX |
+| Search (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f27bf8d953cb9b-LAX |
+| Feedback (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f27bf939dbc4f6-LAX |
+| Chat (invalid token) | 403 | application/json; charset=utf-8 | absent | a6f27bf98fd4e66c-LAX |
 
 ## Real error responses (credentials redacted)
 
@@ -32,12 +32,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b12cc146c28",
+    "instance": "a6f27bf728836d20",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b12cc146c28",
-    "timestamp": "2026-12-24T20:39:56Z",
+    "ray_id": "a6f27bf728836d20",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -57,12 +57,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b134ecc68c2",
+    "instance": "a6f27bf77d6a2ba2",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b134ecc68c2",
-    "timestamp": "2026-12-24T20:39:56Z",
+    "ray_id": "a6f27bf77d6a2ba2",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -82,12 +82,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b13c84b0824",
+    "instance": "a6f27bf7c93d314f",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b13c84b0824",
-    "timestamp": "2026-12-24T20:39:56Z",
+    "ray_id": "a6f27bf7c93d314f",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -107,12 +107,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b143ba51efd",
+    "instance": "a6f27bf82dca8ad4",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b143ba51efd",
-    "timestamp": "2026-12-24T20:39:56Z",
+    "ray_id": "a6f27bf82dca8ad4",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -132,12 +132,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b14be493041",
+    "instance": "a6f27bf87a7edb7a",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b14be493041",
-    "timestamp": "2026-12-24T20:39:56Z",
+    "ray_id": "a6f27bf87a7edb7a",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -157,12 +157,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b153add462c",
+    "instance": "a6f27bf8d953cb9b",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b153add462c",
-    "timestamp": "2026-12-24T20:39:57Z",
+    "ray_id": "a6f27bf8d953cb9b",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -182,12 +182,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b15be280c41",
+    "instance": "a6f27bf939dbc4f6",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b15be280c41",
-    "timestamp": "2026-12-24T20:39:57Z",
+    "ray_id": "a6f27bf939dbc4f6",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
@@ -207,12 +207,12 @@ HTTP 503 remains a server-side failure: **False**
     "title": "Error 1010: Access denied",
     "status": 403,
     "detail": "The site owner has blocked access based on your browser's signature.",
-    "instance": "a6f26b162a7bda51",
+    "instance": "a6f27bf98fd4e66c",
     "error_code": 1010,
     "error_name": "browser_signature_banned",
     "error_category": "access_denied",
-    "ray_id": "a6f26b162a7bda51",
-    "timestamp": "2026-12-24T20:39:57Z",
+    "ray_id": "a6f27bf98fd4e66c",
+    "timestamp": "2026-12-24T20:51:28Z",
     "zone": "melbot-cloud-api.timakasaev10.workers.dev",
     "cloudflare_error": true,
     "retryable": false,
