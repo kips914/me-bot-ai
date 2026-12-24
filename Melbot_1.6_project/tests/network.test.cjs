@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '../app/src');
 const networkSource = fs.readFileSync(path.join(root, 'main/assets/network.js'), 'utf8');
-const origin = 'https://melbot-layero-gateway-1-cli.layero.app';
+const origin = 'https://melbot-cloud-api.timakasaev10.workers.dev';
 
 function harness(fetchImpl) {
   const lines = [];
@@ -66,7 +66,7 @@ test('BASE_URL is the only client API origin and all JSON routes use POST JSON',
     ['/login', { login: 'existing_user', hash: 'b'.repeat(64) }],
     ['/search', { token: 'private-token', query: 'новости' }],
     ['/feedback', { token: 'private-token', type: 'vote', v: 1, q: 'вопрос', a: 'ответ' }],
-    ['/version-check', { token: 'private-token', appVersion: '1.7.6' }]
+    ['/version-check', { token: 'private-token', appVersion: '1.7.7' }]
   ];
   for (const [route, body] of cases) {
     const result = await h.net.json(route, body);
@@ -259,7 +259,7 @@ test('diagnostic redaction removes passwords, hashes, tokens and bearer secrets'
   assert(logs.includes('[REDACTED]'));
 });
 
-test('Android sources contain no legacy Worker, direct provider or anonymous test routes', () => {
+test('Android sources use only Cloudflare Worker with no direct providers, gateway key or anonymous test routes', () => {
   const files = [];
   for (const set of ['main', 'debug']) {
     const base = path.join(root, set);
@@ -273,7 +273,8 @@ test('Android sources contain no legacy Worker, direct provider or anonymous tes
     walk(base);
   }
   const source = files.map(file => fs.readFileSync(file, 'utf8')).join('\n');
-  for (const forbidden of ['workers.dev', 'openrouter.ai', 'wikipedia.org', '/test/session', '/test/chat', '/test/search', '/test/usage']) {
+  assert(source.includes(origin), 'Cloudflare Worker BASE_URL is missing');
+  for (const forbidden of ['layero.app', 'X-Melbot-Gateway-Key', 'openrouter.ai', 'wikipedia.org', '/test/session', '/test/chat', '/test/search', '/test/usage']) {
     assert(!source.includes(forbidden), forbidden);
   }
   const extra = fs.readFileSync(path.join(root, 'main/assets/extra.js'), 'utf8');

@@ -98,7 +98,7 @@ body.test-build.liquid-glass .composer,body.test-build.liquid-glass #chips butto
 /* Apply blur only to the input dock and side panels, not every moving message/video. */
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.test-build.liquid-glass .composer,body.test-build.liquid-glass .side{-webkit-backdrop-filter:blur(var(--glass-blur));backdrop-filter:blur(var(--glass-blur))}body.test-build.liquid-glass .side{background:rgba(246,244,251,.92)}.dark body.test-build.liquid-glass .side{background:rgba(17,16,26,.94)}}
 
-/* TEST 1.7.6: cool, editorial palette; hero footage first, compact suggestion rail. */
+/* TEST 1.7.7: cool, editorial palette; hero footage first, compact suggestion rail. */
 body.test-build{--bg:#eef3f8;--surface:#fff;--card:#e4ecf4;--fg:#15253a;--dim:#63758a;--ac:#1268c9;--ac2:#6fb6ef;--line:#cfdeeb;--shadow:0 12px 35px #274c7420}
 .dark body.test-build{--bg:#0a1019;--surface:#192535;--card:#223448;--fg:#f3f8ff;--dim:#a4b7ca;--ac:#75c5ff;--ac2:#51def2;--line:#344b60;--shadow:0 12px 35px #0005}
 body.test-build.liquid-glass{background:radial-gradient(ellipse at 12% 15%,rgba(127,184,244,var(--glass-glow-light)),transparent 48%),radial-gradient(ellipse at 95% 75%,rgba(119,211,225,var(--glass-glow-pink)),transparent 45%),var(--bg)}

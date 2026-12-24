@@ -16,11 +16,13 @@
 ./build.sh
 ```
 
-## Актуальный Gateway и диагностика (TEST 1.7.6, code 30)
+## Cloudflare Worker и диагностика (TEST 1.7.7, code 31)
 Единственный `BASE_URL` Android-клиента задан в `app/src/main/assets/network.js`:
-`https://melbot-layero-gateway-1-cli.layero.app`
+`https://melbot-cloud-api.timakasaev10.workers.dev`
 
-`index.html` подключает `network.js` до `extra.js` и `app.js`; виджет использует тот же модуль. Прямые адреса Cloudflare Worker, OpenRouter, Wikipedia и анонимные `/test/*` в клиенте не используются. Gateway Secret в APK не добавляется. Серверные настройки, KV и схема API из Android-сборки не изменяются.
+`index.html` подключает `network.js` до `extra.js` и `app.js`; виджет использует тот же модуль. Все API-запросы направляются напрямую в Cloudflare Worker. Прямые адреса AI-провайдеров, Wikipedia и анонимные `/test/*` в клиенте не используются. `X-Melbot-Gateway-Key` и другие серверные секреты в APK не добавляются; секреты Cloudflare и AI-провайдеров остаются только на сервере. Серверные настройки, KV и схема API из Android-сборки не изменяются.
+
+**Статус проверки:** публичный `GET /health` отвечает `200` с `apiVersion 2.2.0`. Реальные `POST /login`, `/chat` и SSE ещё нужно проверить на развёрнутом Worker. Если он требует `X-Melbot-Gateway-Key`, прямой вход без серверного патча работать не будет; ключ нельзя встраивать в APK. Mock-тесты не доказывают готовность развёрнутого Worker.
 
 Используются существующие маршруты и форматы JSON:
 - `/register`, `/login`: `{login, hash}`; пароль на устройстве превращается в PBKDF2-хеш и в логи не попадает.
@@ -43,12 +45,12 @@ adb logcat -s MelbotNet:I
 npm ci --prefix Melbot_1.6_project/tests
 npm test --prefix Melbot_1.6_project/tests
 ```
-Тесты используют mock fetch и не доказывают доступность реального Gateway. Реальный HTTP-ответ нужно проверять отдельно; HTTP 503 нельзя считать исправленным изменением клиента.
+Тесты используют mock fetch и не доказывают доступность реального Cloudflare Worker. Реальный HTTP-ответ нужно проверять отдельно; HTTP 503 нельзя считать исправленным изменением клиента.
 
 ## Сервер (историческое описание)
-Ранее адрес API задавался через `window.SERVER` в `index.html`. В актуальном клиенте этот механизм отключён; см. раздел «Актуальный Gateway и диагностика» выше.
+Ранее адрес API задавался через `window.SERVER` в `index.html`. В актуальном клиенте этот механизм отключён; см. раздел «Cloudflare Worker и диагностика» выше.
 
-Исходник Cloudflare Worker находится отдельно в `backend/worker.js`. Android-сборка его не разворачивает; локальный файл может быть устаревшим и не описывает фактически развёрнутый Gateway.
+Исходник Cloudflare Worker находится отдельно в `backend/worker.js`. Android-сборка его не разворачивает; локальный файл может быть устаревшим и не описывать фактически развёрнутый Worker.
 
 ## Важно
 - В архив намеренно не включены старый APK и файл `key.jks` с паролем. Debug APK подписывается временным debug-ключом Android SDK.

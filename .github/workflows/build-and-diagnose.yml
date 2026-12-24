@@ -1,4 +1,4 @@
-name: Temporary TEST build and Gateway diagnosis
+name: Temporary TEST build and Worker diagnosis
 on:
   push:
     branches: ["arena/11906337-me-bot-ai"]
@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       live_probe:
-        description: Run live Gateway requests (can create one disposable account)
+        description: Run live Worker requests with invalid credentials; no registration by default
+        type: boolean
+        default: false
+      create_account:
+        description: Explicitly allow one disposable account for an end-to-end probe
         type: boolean
         default: false
 permissions:
@@ -33,14 +37,15 @@ jobs:
           node --check Melbot_1.6_project/app/src/debug/assets/widget.js
           npm ci --prefix Melbot_1.6_project/tests --no-audit --no-fund
           npm test --prefix Melbot_1.6_project/tests
-      - name: Probe live Gateway without logging credentials
+      - name: Probe live Worker without logging credentials
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.live_probe }}
         env:
           SOURCE_SHA: ${{ github.sha }}
+          CREATE_ACCOUNT: ${{ inputs.create_account }}
         run: |
           python3 - <<'PY'
-          import urllib.request, urllib.error, json, secrets, datetime, re
-          BASE='https://melbot-layero-gateway-1-cli.layero.app'
+          import urllib.request, urllib.error, json, secrets, datetime, re, os
+          BASE='https://melbot-cloud-api.timakasaev10.workers.dev'
           REPORT=[]
           SECRET_VALUES=[]
           SELECTED=['content-type','access-control-allow-origin','access-control-allow-headers','access-control-allow-methods','retry-after','x-request-id','cf-ray','server','www-authenticate']
@@ -100,49 +105,54 @@ jobs:
               print(name+': HTTP '+str(status)+' '+item['headers'].get('content-type','unknown'),flush=True)
               return status,parsed,text,response_headers
           print('Diagnostic transport: Python urllib with Origin: null; this is not an Android device test.',flush=True)
-          call('Gateway root','/')
-          call('Gateway health','/health')
+          call('Worker root','/')
+          call('Worker health','/health')
           call('CORS preflight chat','/chat',method='OPTIONS')
-          login='diag_'+secrets.token_hex(5)
-          hash_value=secrets.token_hex(32)
-          SECRET_VALUES.extend([login,hash_value])
-          registration=call('Registration (disposable account)','/register',{'login':login,'hash':hash_value},kind='auth')
+          create_account=os.environ.get('CREATE_ACCOUNT','').lower()=='true'
           token=None
-          if registration and registration[0]==200 and isinstance(registration[1],dict):
-              candidate=registration[1].get('token')
-              if isinstance(candidate,str) and candidate:
-                  token=candidate; SECRET_VALUES.append(token)
-          login_result=call('Login (same disposable account)' if token else 'Login (random invalid account)', '/login',{'login':login if token else 'invalid_'+secrets.token_hex(5),'hash':hash_value if token else secrets.token_hex(32)},kind='auth')
-          if login_result and login_result[0]==200 and isinstance(login_result[1],dict) and isinstance(login_result[1].get('token'),str):
-              token=login_result[1]['token']; SECRET_VALUES.append(token)
+          if create_account:
+              login='diag_'+secrets.token_hex(5)
+              hash_value=secrets.token_hex(32)
+              SECRET_VALUES.extend([login,hash_value])
+              registration=call('Registration (disposable account)','/register',{'login':login,'hash':hash_value},kind='auth')
+              if registration and registration[0]==200 and isinstance(registration[1],dict):
+                  candidate=registration[1].get('token')
+                  if isinstance(candidate,str) and candidate:
+                      token=candidate; SECRET_VALUES.append(token)
+              login_result=call('Login (same disposable account)' if token else 'Login (random invalid account)', '/login',{'login':login if token else 'invalid_'+secrets.token_hex(5),'hash':hash_value if token else secrets.token_hex(32)},kind='auth')
+              if login_result and login_result[0]==200 and isinstance(login_result[1],dict) and isinstance(login_result[1].get('token'),str):
+                  token=login_result[1]['token']; SECRET_VALUES.append(token)
+          else:
+              # Empty credentials exercise validation/auth without registering an account.
+              call('Login validation (empty credentials; registration disabled)','/login',{'login':'','hash':''},kind='auth')
           if token:
-              call('Version check (authenticated)','/version-check',{'token':token,'appVersion':'1.7.6'})
+              call('Version check (authenticated)','/version-check',{'token':token,'appVersion':'1.7.7'})
               call('Search (authenticated)','/search',{'token':token,'query':'Oslo'},kind='search')
               call('Feedback (authenticated)','/feedback',{'token':token,'type':'vote','v':1,'q':'diagnostic','a':'diagnostic'})
               call('Chat and SSE (authenticated)','/chat',{'token':token,'messages':[{'role':'user','content':'Reply with exactly OK'}]},timeout=150,kind='chat')
           else:
               invalid='invalid-diagnostic-token'
-              call('Version check (invalid token)','/version-check',{'token':invalid,'appVersion':'1.7.6'})
+              call('Version check (invalid token)','/version-check',{'token':invalid,'appVersion':'1.7.7'})
               call('Search (invalid token)','/search',{'token':invalid,'query':''},kind='search')
               call('Feedback (invalid token)','/feedback',{'token':invalid,'type':'vote','v':0})
               call('Chat (invalid token)','/chat',{'token':invalid,'messages':None},kind='chat')
           statuses={item['name']:item['status'] for item in REPORT}
           api_names=['Registration (disposable account)','Version check (authenticated)','Search (authenticated)','Feedback (authenticated)','Chat and SSE (authenticated)']
           end_to_end=bool(token) and all(200<=statuses.get(name,0)<300 for name in api_names)
-          report={'captured_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source_sha':__import__('os').environ.get('SOURCE_SHA',''),'gateway':BASE,'transport_note':'Python urllib with Origin: null. No Android device or WebView was used. Error bodies are real but credential values are redacted.','disposable_account_created':bool(token),'end_to_end_api_verified':end_to_end,'client_changes_do_not_fix_server_503':any(item['status']==503 for item in REPORT),'responses':REPORT}
+          report={'captured_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'source_sha':os.environ.get('SOURCE_SHA',''),'worker':BASE,'transport_note':'Python urllib with Origin: null. No Android device or WebView was used. Error bodies are real but credential values are redacted.','probe_scope':'disposable account explicitly enabled' if create_account else 'no registration; empty/invalid credentials only','account_creation_allowed':create_account,'disposable_account_created':bool(token),'end_to_end_api_verified':end_to_end,'client_changes_do_not_fix_server_503':any(item['status']==503 for item in REPORT),'responses':REPORT}
           serialized=json.dumps(report,ensure_ascii=False,indent=2)
           for secret in SECRET_VALUES:
               if secret and secret in serialized:
                   raise RuntimeError('Diagnostic redaction self-check failed')
-          open('gateway-diagnostic.json','w').write(serialized+'\n')
-          lines=['# MelBot Gateway diagnostic','',f"Captured: {report['captured_at']}",f"Source: `{report['source_sha']}`",f"Gateway: `{BASE}`",'',report['transport_note'],'',f"Disposable account created: **{report['disposable_account_created']}**  ",f"End-to-end API verified: **{report['end_to_end_api_verified']}**  ",f"HTTP 503 remains a server-side failure: **{report['client_changes_do_not_fix_server_503']}**",'','| Check | HTTP | Content-Type | CORS | Request ID |','|---|---:|---|---|---|']
+          open('worker-diagnostic.json','w').write(serialized+'\n')
+          lines=['# MelBot Worker diagnostic','',f"Captured: {report['captured_at']}",f"Source: `{report['source_sha']}`",f"Worker: `{BASE}`",'',report['transport_note'],'',f"Disposable account created: **{report['disposable_account_created']}**  ",f"End-to-end API verified: **{report['end_to_end_api_verified']}**  ",f"HTTP 503 remains a server-side failure: **{report['client_changes_do_not_fix_server_503']}**",'','| Check | HTTP | Content-Type | CORS | Request ID |','|---|---:|---|---|---|']
           for item in REPORT:
               lines.append('| '+item['name']+' | '+str(item['status'])+' | '+item.get('headers',{}).get('content-type','—')+' | '+item.get('headers',{}).get('access-control-allow-origin','absent')+' | '+item.get('headers',{}).get('x-request-id',item.get('headers',{}).get('cf-ray','—'))+' |')
           lines+=['','## Real error responses (credentials redacted)','']
           for item in REPORT:
               if 'real_error_response' in item:
                   lines+=['### '+item['name']+' — HTTP '+str(item['status']),'', '```json',json.dumps(item['real_error_response'],ensure_ascii=False,indent=2).replace('```','`` `'),'```','']
-          open('gateway-diagnostic.md','w').write('\n'.join(lines)+'\n')
+          open('worker-diagnostic.md','w').write('\n'.join(lines)+'\n')
           print('Sanitized report written; end_to_end_api_verified='+str(end_to_end),flush=True)
           PY
       - name: Assemble unsigned TEST intermediate for owner signing
@@ -170,27 +180,27 @@ jobs:
           BADGING=${BADGING%%$'\n'*}
           printf '%s\n' "$BADGING"
           printf '%s' "$BADGING" | grep -q "name='app.melbot.test'"
-          printf '%s' "$BADGING" | grep -q "versionCode='30'"
-          printf '%s' "$BADGING" | grep -q "versionName='1.7.6'"
+          printf '%s' "$BADGING" | grep -q "versionCode='31'"
+          printf '%s' "$BADGING" | grep -q "versionName='1.7.7'"
           unzip -p "$APK" assets/network.js > /tmp/melbot-packaged-network.js
-          grep -q 'https://melbot-layero-gateway-1-cli.layero.app' /tmp/melbot-packaged-network.js
+          grep -q 'https://melbot-cloud-api.timakasaev10.workers.dev' /tmp/melbot-packaged-network.js
           unzip -p "$APK" assets/index.html > /tmp/melbot-packaged-index.html
-          ! grep -q 'workers.dev' /tmp/melbot-packaged-index.html
           unzip -p "$APK" assets/app.js > /tmp/melbot-packaged-app.js
-          ! grep -q 'openrouter.ai' /tmp/melbot-packaged-app.js
+          unzip -p "$APK" assets/extra.js > /tmp/melbot-packaged-extra.js
+          ! grep -Eiq 'layero\.app|X-Melbot-Gateway-Key|openrouter\.ai|wikipedia\.org' /tmp/melbot-packaged-network.js /tmp/melbot-packaged-index.html /tmp/melbot-packaged-app.js /tmp/melbot-packaged-extra.js
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           "$APKSIGNER" verify --print-certs "$APK" || true
-          cp "$APK" ../Melbot_TEST_1.7.6_code30_unsigned.apk
+          cp "$APK" ../Melbot_TEST_1.7.7_code31_unsigned.apk
       - name: Temporary transfer of diagnostics and build result
         if: ${{ always() }}
         run: |
           set -euo pipefail
           mkdir -p .build-transfer
-          for file in gateway-diagnostic.json gateway-diagnostic.md; do
+          for file in worker-diagnostic.json worker-diagnostic.md; do
             if [ -f "$file" ]; then cp "$file" .build-transfer/; fi
           done
-          if [ -f Melbot_TEST_1.7.6_code30_unsigned.apk ]; then
-            cp Melbot_TEST_1.7.6_code30_unsigned.apk .build-transfer/
+          if [ -f Melbot_TEST_1.7.7_code31_unsigned.apk ]; then
+            cp Melbot_TEST_1.7.7_code31_unsigned.apk .build-transfer/
           elif [ -d Melbot_1.6_project/app/build/outputs/apk/debug ]; then
             find Melbot_1.6_project/app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -exec cp -t .build-transfer {} +
           fi
@@ -204,10 +214,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: Melbot-TEST-1.7.6-build-and-diagnostic
+          name: Melbot-TEST-1.7.7-build-and-diagnostic
           path: |
-            Melbot_TEST_1.7.6_code30_unsigned.apk
-            gateway-diagnostic.json
-            gateway-diagnostic.md
+            Melbot_TEST_1.7.7_code31_unsigned.apk
+            worker-diagnostic.json
+            worker-diagnostic.md
           if-no-files-found: warn
           retention-days: 1

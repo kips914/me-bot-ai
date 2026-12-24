@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
 
-  const BASE_URL = 'https://melbot-layero-gateway-1-cli.layero.app';
+  const BASE_URL = 'https://melbot-cloud-api.timakasaev10.workers.dev';
   const ROUTES = new Set(['/register', '/login', '/chat', '/search', '/feedback', '/version-check']);
   const DEFAULT_TIMEOUT = 15000;
   const HEADER_TIMEOUT = 20000;
