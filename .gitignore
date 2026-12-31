@@ -1,6 +1,7 @@
 # Local build products and owner-signing material never belong in Git.
 .build-transfer/
 deliverables/
+google_drive/
 *.apk
 *.apk.idsig
 *.aab

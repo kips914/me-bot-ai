@@ -26,7 +26,7 @@ public class Main extends Activity{
  }
  protected void onActivityResult(int q,int r,Intent d){
   if(q==1&&cb!=null){cb.onReceiveValue(r==RESULT_OK&&d!=null&&d.getData()!=null?new Uri[]{d.getData()}:null);cb=null;}
-  if(q==2&&r==RESULT_OK&&d!=null){String t=d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).get(0);w.evaluateJavascript("heard("+org.json.JSONObject.quote(t)+")",null);}}
+  if(q==2&&r==RESULT_OK&&d!=null){String t=VoiceInput.firstText(d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));if(t!=null){w.evaluateJavascript("heard("+org.json.JSONObject.quote(t)+")",null);}else{w.evaluateJavascript("toast('Голос не распознан. Попробуй ещё раз')",null);}}}
  public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);w.evaluateJavascript("theme()",null);}
  public void onBackPressed(){w.evaluateJavascript("back()",new ValueCallback<String>(){public void onReceiveValue(String v){if(!"true".equals(v))finish();}});}
  protected void onDestroy(){tts.shutdown();super.onDestroy();}

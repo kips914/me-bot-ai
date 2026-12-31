@@ -134,6 +134,20 @@ test('HTTP 503 keeps status, real server messages and diagnostic headers', async
   assert(logs.includes('server_error_code=upstream_unavailable'));
 });
 
+test('Worker request ID is preferred over gateway and Cloudflare diagnostic IDs', async () => {
+  const h = harness(async () => reply(500, { error: 'Internal server error' }, {
+    'x-melbot-request-id': 'worker-request-500',
+    'x-request-id': 'gateway-request-500',
+    'cf-ray': 'cloudflare-ray-500'
+  }));
+  await assert.rejects(h.net.json('/login', { login: 'user', hash: 'd'.repeat(64) }), error => {
+    assert.equal(error.status, 500);
+    assert.equal(error.request_id, 'worker-request-500');
+    return true;
+  });
+  assert(h.net.getDiagnosticLog().some(entry => entry.event === 'http_error' && entry.request_id === 'worker-request-500'));
+});
+
 test('non-JSON and HTML error responses still preserve the HTTP status', async () => {
   for (const body of ['temporarily offline', '<html><body>bad gateway</body></html>']) {
     const h = harness(async () => reply(503, body, { 'content-type': body.startsWith('<') ? 'text/html' : 'text/plain' }));

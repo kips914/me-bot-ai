@@ -49,6 +49,10 @@ android {
     }
 }
 
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
 // All distributable APKs must use the owner's established signing certificate.
 def requiredCertificateSha256 = 'c8a1a670518090701645fcbdc4cd02b75355df62e3bd832d69129c83ca827e2c'
 afterEvaluate {

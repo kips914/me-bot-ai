@@ -63,7 +63,7 @@
   }
 
   function responseMeta(response) {
-    const requestId = header(response, 'x-request-id') || header(response, 'x-amzn-requestid') || header(response, 'cf-ray');
+    const requestId = header(response, 'x-melbot-request-id') || header(response, 'x-request-id') || header(response, 'x-amzn-requestid') || header(response, 'cf-ray');
     return {
       status: Number(response && response.status) || 0,
       content_type: cleanText(header(response, 'content-type').split(';')[0], 80) || 'unknown',
